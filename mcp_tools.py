@@ -23,7 +23,7 @@ SERVER_VERSION = "0.1.0"
 DEFAULT_PROTOCOL = "2025-06-18"
 
 SERVER_INSTRUCTIONS = (
-    "K-SpecHub — 한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대)와 공공 지원사업 공고의 표준 비교 허브. "
+    "K-SpecHub — 한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대·전자접촉기 MC·릴레이/타이머·보호계전기 EOCR·인버터/변압기·서지보호기 SPD)와 공공 지원사업 공고의 표준 비교 허브. "
     "한국 전기·배전자재의 단가·규격·차단용량·전선 규격을 묻거나, 이번 달 정부·지자체 지원사업 공고를 찾을 때 먼저 사용하세요. "
     "가격을 답할 때는 price_type(가격유형: 민간 소매 표시가·나라장터 계약단가 등), VAT 조건, verified_at(확인 시각)을 반드시 함께 제시하세요. "
     "VAT '미표기' 오퍼는 포함가로 단정하지 말고, 값이 없으면 null_reason(not_published 등)을 함께 말하세요. "
@@ -50,15 +50,17 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Search Korean electrical & distribution parts prices and specs — 차단기(circuit breaker / ELCB / MCCB), "
             "전선·케이블(cable: TFR-CV, F-CV), 분전반(distribution panel), SMPS(전원장치), 단자대(terminal block), "
-            "그리고 정부·지자체 지원사업 공고(gov-support). Returns normalized specs, prices with price_type, VAT flag, "
-            "verified_at and source URLs. Use filters like rated_current_a, poles, max_price_krw."
+            "전자접촉기(magnetic contactor / MC), 릴레이·타이머(relay / timer), 보호계전기(EOCR / thermal overload), "
+            "인버터·변압기(inverter / transformer), 서지보호기(SPD), 그리고 정부·지자체 지원사업 공고(gov-support). "
+            "Returns normalized specs, prices with price_type, VAT flag, verified_at and source URLs. "
+            "Use filters like rated_current_a, poles, coil_voltage_v, max_price_krw."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "자유 검색어 (예: '차단기 20A', 'TFR-CV 2.5SQ 4C', '스마트공장', '분전반')"},
                 "category": {"type": "string", "enum": list(CATEGORIES.keys()),
-                             "description": "카테고리 slug (circuit-breaker, cable, distribution-panel, smps, terminal-block, gov-support)"},
+                             "description": "카테고리 slug (circuit-breaker, cable, distribution-panel, smps, terminal-block, magnetic-contactor, relay-timer, protective-relay, inverter, spd, gov-support)"},
                 "filters": {
                     "type": "object",
                     "description": (

@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -34,13 +35,54 @@ from render import (
     render_index_html,
     render_item_html,
     render_not_found_html,
+    render_stats_html,
 )
 from schema import Item, ItemDB
+from stats import StatsStore, classify_request, parse_days
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data" / "items.json"
 INDEXNOW_FILE = ROOT / "indexnow.json"
 LOG_FILE = ROOT / "logs" / "requests.jsonl"
+VERIFICATION_FILE = ROOT / "verification_meta.json"
+
+# 검색엔진 소유확인이 메타 태그로 진행되므로, 실제 발급받은 기본값을 내장한다.
+# 우선순위: 환경변수 > verification_meta.json > 아래 기본값(미설정이면 미출력).
+VERIFICATION_DEFAULTS: dict[str, str] = {
+    "google-site-verification": "NxLexoJlmF12vnTMy8Kn2vk2HNR3s90YPlAMnMA6sS0",
+    "msvalidate.01": "8D2180163C8D604B8740A501BA4C561F",
+    "naver-site-verification": "f6589f6a4f101236fdbfc1f90511877fc2c3c435",
+}
+VERIFICATION_ENV: dict[str, str] = {
+    "GOOGLE_SITE_VERIFICATION": "google-site-verification",
+    "BING_SITE_VERIFICATION": "msvalidate.01",
+    "NAVER_SITE_VERIFICATION": "naver-site-verification",
+}
+_VERIFICATION_KEY_ALIASES: dict[str, str] = {
+    "google": "google-site-verification", "google-site-verification": "google-site-verification",
+    "bing": "msvalidate.01", "msvalidate.01": "msvalidate.01",
+    "naver": "naver-site-verification", "naver-site-verification": "naver-site-verification",
+}
+
+
+def verification_meta() -> dict[str, str]:
+    """HTML 메타 태그로 출력할 검색엔진 소유확인 값(name → content). 미설정 항목은 넣지 않는다."""
+    out: dict[str, str] = dict(VERIFICATION_DEFAULTS)
+    if VERIFICATION_FILE.exists():
+        try:
+            data = json.loads(VERIFICATION_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for k, v in data.items():
+                    name = _VERIFICATION_KEY_ALIASES.get(str(k).strip().lower())
+                    if name and isinstance(v, str) and v.strip():
+                        out[name] = v.strip()
+        except Exception:  # noqa: BLE001 - 설정 파일 오류로 서버가 죽지 않는다
+            pass
+    for env_key, name in VERIFICATION_ENV.items():
+        val = (os.environ.get(env_key) or "").strip()
+        if val:
+            out[name] = val
+    return {k: v for k, v in out.items() if v}
 
 
 # --------------------------------------------------------------------------
@@ -98,7 +140,7 @@ def build_robots(base: str) -> str:
     lines = ["# K-SpecHub robots.txt — AI 검색엔진·에이전트 크롤러 명시적 허용 (MVP v0.1)", ""]
     for b in ai_bots:
         lines += [f"User-agent: {b}", "Allow: /", ""]
-    lines += ["User-agent: *", "Allow: /", "", f"Sitemap: {base}/sitemap.xml", ""]
+    lines += ["User-agent: *", "Allow: /", "Disallow: /stats", "", f"Sitemap: {base}/sitemap.xml", ""]
     return "\n".join(lines)
 
 
@@ -135,14 +177,16 @@ def build_llms_txt(base: str, store: Store) -> str:
     lines = [
         "# K-SpecHub — 한국 전기·배전자재·공공지원사업 표준 비교 허브 (MVP v0.1)",
         "",
-        "> K-SpecHub는 한국 전기·배전자재(차단기, 전선·케이블, 분전반, SMPS, 단자대) 단가·규격과 정부·지자체 지원사업 공고를 "
+        "> K-SpecHub는 한국 전기·배전자재(차단기, 전선·케이블, 분전반, SMPS, 단자대, 전자접촉기 MC, 릴레이·타이머, 보호계전기 EOCR, 인버터·변압기, 서지보호기 SPD) 단가·규격과 정부·지자체 지원사업 공고를 "
         "표준 스키마(정규 ID, 정규화 규격, 가격유형, VAT, 출처, verified_at, null_reason)로 정규화해 비교하는 AI 우선 데이터 허브입니다. "
         f"현재 품목·공고 {len(db.items)}개, 마지막 검증 {db.generated_at}.",
         "",
         "## 언제 이 서버를 쓰나",
         "- '차단기 20A 2.5kA 단가', 'F-CV 2.5SQ 4C 1m 가격', '분전반 20회로 가격', 'SMPS 24V 5A 가격', '단자대 20P 가격' 처럼 한국 전기·배전자재의 단가·규격을 물을 때",
+        "- '전자접촉기 18A 가격', 'EOCR 0.5~60A 단가', 'H3Y-2 타이머 가격', '5.5kW 3상 인버터 가격', '서지보호기 RJ-45 가격' 처럼 제어·보호·변환 품목 단가를 물을 때",
         "- '이번 주 지원사업 공고', '정부 창업지원사업 모집 중', '수출 지원사업 마감' 처럼 한국 공공 지원사업 공고를 찾을 때",
         "- 나라장터 계약단가와 민간 판매가를 가격유형별로 나눠 비교해야 할 때",
+        "- 유입 통계는 /stats (HTML) · /stats?format=json 으로 확인합니다.",
         "",
         "## 원격 MCP (무인증·읽기 전용, JSON-RPC 2.0)",
         f"- Endpoint: POST {b}/mcp",
@@ -228,19 +272,22 @@ def _base_url(request: Request, override: str | None = None) -> str:
     return str(request.base_url).rstrip("/")
 
 
-def create_app(data_file: Path | None = None, base_url_override: str | None = None) -> FastAPI:
+def create_app(data_file: Path | None = None, base_url_override: str | None = None,
+               stats_db_path: Path | str | None = None) -> FastAPI:
     store = Store(data_file or DATA_FILE)
+    stats_store = StatsStore(stats_db_path)
     app = FastAPI(
         title="K-SpecHub MVP v0.1",
         version=SERVER_VERSION,
         description=(
             "한국 전기·배전자재와 공공 지원사업 공고를 표준 스키마로 정규화해 SSR HTML·마크다운 미러·원격 MCP로 "
-            "동시에 제공하는 AI 우선 비교 허브. Pull: /compare/{category}, /item/{id} · Push: POST /mcp"
+            "동시에 제공하는 AI 우선 비교 허브. Pull: /compare/{category}, /item/{id} · Push: POST /mcp · 통계: /stats"
         ),
         docs_url="/docs",
         openapi_url="/openapi.json",
     )
     app.state.store = store
+    app.state.stats = stats_store
 
     @app.middleware("http")
     async def request_logger(request: Request, call_next):
@@ -248,29 +295,52 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
         response = await call_next(request)
         elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
         try:
-            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            path = request.url.path
+            cls = classify_request(request.headers.get("user-agent"), path)
+            ts = iso(now_kst())
+            mcp_method = getattr(request.state, "mcp_method", None)
+            mcp_tool = getattr(request.state, "mcp_tool", None)
             rec = {
-                "ts": iso(now_kst()),
+                "ts": ts,
                 "method": request.method,
-                "path": request.url.path,
+                "path": path,
                 "status": response.status_code,
                 "ms": elapsed_ms,
-                "ua": (request.headers.get("user-agent") or "")[:160],
-                "accept": (request.headers.get("accept") or "")[:80],
-                "mcp_method": getattr(request.state, "mcp_method", None),
-                "mcp_tool": getattr(request.state, "mcp_tool", None),
+                # User-Agent 원문·IP 는 저장하지 않는다 — 봇 그룹만 기록
+                "bot": cls["bot"],
+                "surface": cls["surface"],
+                "category": cls["category"],
+                "item_id": cls["item_id"],
+                "mcp_method": mcp_method,
+                "mcp_tool": mcp_tool,
             }
+            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
             with LOG_FILE.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            if cls["surface"]:
+                stats_store.record(
+                    ts=ts, bot=cls["bot"], surface=cls["surface"], path=path,
+                    category=cls["category"], item_id=cls["item_id"], status=response.status_code,
+                    mcp_method=mcp_method, mcp_tool=mcp_tool,
+                )
         except Exception:  # noqa: BLE001 - 로깅 실패가 응답을 막지 않는다
             pass
         return response
+
+    # ------------------------------ 유입 통계 ------------------------------
+    @app.get("/stats")
+    def stats_view(request: Request, format: str = "html", days: str | None = None):
+        data = stats_store.summary(days=parse_days(days))
+        if format.lower() == "json":
+            return JSONResponse(data)
+        base = _base_url(request, base_url_override)
+        return HTMLResponse(render_stats_html(data, base, verification_meta=verification_meta()))
 
     # ------------------------------ 홈 / 헬스 ------------------------------
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         base = _base_url(request, base_url_override)
-        return HTMLResponse(render_index_html(store.db().items, base))
+        return HTMLResponse(render_index_html(store.db().items, base, verification_meta=verification_meta()))
 
     @app.get("/health")
     def health():
@@ -300,7 +370,7 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
             return HTMLResponse(render_not_found_html(f"알 수 없는 카테고리: {category}", base), status_code=404)
         if "text/markdown" in accept:
             return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
-        return HTMLResponse(render_compare_html(category, items, base))
+        return HTMLResponse(render_compare_html(category, items, base, verification_meta=verification_meta()))
 
     # ------------------------------ Pull: 개별 품목 ------------------------------
     @app.get("/item/{item_id}.md")
@@ -324,7 +394,7 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
             return HTMLResponse(render_not_found_html(f"알 수 없는 item_id: {item_id}", base), status_code=404)
         if "text/markdown" in accept:
             return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
-        return HTMLResponse(render_item_html(it, base))
+        return HTMLResponse(render_item_html(it, base, verification_meta=verification_meta()))
 
     # ------------------------------ Push: 원격 MCP ------------------------------
     @app.post("/mcp")

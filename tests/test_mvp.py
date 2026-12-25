@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 import unittest
 import warnings
@@ -33,11 +34,17 @@ from normalizer import (  # noqa: E402
     build_db,
     parse_breaker_specs,
     parse_cable_specs,
+    parse_contactor_specs,
+    parse_inverter_specs,
+    parse_prelay_specs,
+    parse_relay_timer_specs,
     parse_smps_specs,
+    parse_spd_specs,
     parse_terminal_specs,
     vat_incl_price,
 )
 from schema import NULL_REASON_PREFIXES, ItemDB, null_reason_code  # noqa: E402
+from stats import classify_bot, classify_surface, category_from_item_id  # noqa: E402
 
 BASE = "https://kspechub.test"
 RESULTS: dict = {"tests": {}, "token_savings": {}}
@@ -67,12 +74,19 @@ def record_test(name: str, ok: bool, detail: str = "") -> None:
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = server.create_app(base_url_override=BASE)
+        # 테스트 호출이 실제 유입 통계(logs/stats.sqlite3)를 오염시키지 않도록 임시 DB 를 쓴다.
+        cls._stats_dir = tempfile.TemporaryDirectory(prefix="kspec_stats_")
+        cls.app = server.create_app(base_url_override=BASE,
+                                    stats_db_path=Path(cls._stats_dir.name) / "stats.sqlite3")
         cls.client = TestClient(cls.app)
         cls.store = cls.app.state.store
         cls.db: ItemDB = cls.store.db()
         cls.items = cls.db.items
         cls.items_by_cat: dict[str, list] = {slug: cls.store.category_items(slug) for slug in CATEGORIES}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._stats_dir.cleanup()
 
     def rpc(self, method: str, params: dict | None = None, rpc_id: int = 1):
         body = {"jsonrpc": "2.0", "id": rpc_id, "method": method}
@@ -95,7 +109,7 @@ class Base(unittest.TestCase):
 class TestSchemaAndNormalizer(Base):
     def test_01_dataset_loaded_and_validates(self):
         self.assertIsInstance(self.db, ItemDB)
-        self.assertGreaterEqual(len(self.items), 30, "실측 품목·공고가 30건 이상이어야 함")
+        self.assertGreaterEqual(len(self.items), 100, "실측 품목·공고가 100건 이상이어야 함")
         self.assertEqual(set(self.items_by_cat.keys()), set(CATEGORIES.keys()))
         for slug, its in self.items_by_cat.items():
             self.assertGreaterEqual(len(its), 1, f"{slug} 카테고리 비어 있음")
@@ -235,6 +249,59 @@ class TestSchemaAndNormalizer(Base):
         self.assertTrue(it.provenance_and_trust.cross_checked)
         self.assertEqual(it.price_summary.n_offers, 2)
 
+    def test_14_expanded_categories_and_volume(self):
+        # 2026-12-25 확장: 45개 → 100개 이상 + 신규 카테고리 5개(전자접촉기·릴레이/타이머·보호계전기·인버터·SPD)
+        self.assertGreaterEqual(len(self.items_by_cat["circuit-breaker"]), 100)
+        for slug, minimum in (("magnetic-contactor", 20), ("relay-timer", 20), ("protective-relay", 20),
+                              ("inverter", 20), ("spd", 3), ("gov-support", 20), ("smps", 10)):
+            self.assertIn(slug, CATEGORIES)
+            self.assertGreaterEqual(len(self.items_by_cat[slug]), minimum, slug)
+        for slug in ("magnetic-contactor", "relay-timer", "protective-relay", "inverter", "spd"):
+            self.assertGreaterEqual(len(CATEGORIES[slug]["keywords"]), 5)
+
+    def test_15_new_category_normalizers(self):
+        c = parse_contactor_specs("LS일렉트릭 전자접촉기 MC-18b 18A 3P 코일 220V 1a1b",
+                                  {"rated_current_a": 18, "poles": 3, "coil_voltage_v": 220, "auxiliary": "1a1b"})
+        self.assertEqual((c["rated_current_a"], c["poles"], c["coil_voltage_v"], c["auxiliary_contacts"]),
+                         (18, 3, 220, "1a1b"))
+        # 모델명 안의 숫자(GMC-20P2)를 극수로 오인하지 않는다
+        c2 = parse_contactor_specs("LS일렉트릭 전자접촉기 GMC-20P2 20A 코일 220V",
+                                   {"rated_current_a": 20, "coil_voltage_v": 220})
+        self.assertNotIn("poles", c2)
+        r = parse_relay_timer_specs("오므론 타이머 H3Y-2 24V DPDT 8핀",
+                                    {"kind_ko": "타이머", "voltage_v": 24, "contact_form": "DPDT", "pins": 8})
+        self.assertEqual((r["kind_ko"], r["voltage_v"], r["contact_form"], r["pins"]), ("타이머", 24, "DPDT", 8))
+        p = parse_prelay_specs("슈나이더일렉트릭 과전류계전기(EOCR) 0.5~60A DC100~240V 1a1b",
+                               {"relay_type": "과전류계전기(EOCR)", "current_range": "0.5~60A",
+                                "control_voltage": "DC100~240V", "output_contact": "1a1b"})
+        self.assertEqual(p["current_range"], "0.5~60A")
+        inv = parse_inverter_specs("LS일렉트릭 인버터 LSLV0055H100-4COFN 5.5kW 3상 입력 400V",
+                                   {"device_type": "인버터", "power_w": 5500, "phase": "3상", "input_voltage_v": 400})
+        self.assertEqual((inv["power_w"], inv["phase"], inv["input_voltage_v"]), (5500, "3상", 400))
+        s = parse_spd_specs("강원전자 서지보호기 NM-SP006PK RJ-45", {"interface": "RJ-45", "response_time_ns": 1})
+        self.assertEqual((s["interface"], s["response_time_ns"]), ("RJ-45", 1))
+
+    def test_16_listing_derived_price_vat_and_source(self):
+        it = self.store.item("kspec:kr:breaker:ls-electric-32grhd-20a-2p")
+        self.assertIsNotNone(it)
+        o = it.offers[0]
+        self.assertEqual(o.price_krw, 15400)
+        self.assertTrue(o.vat_included)
+        self.assertEqual(o.price_krw_vat_incl, 15400)
+        self.assertIn("speedmall.co.kr/product/L0T7V", o.source_url)
+        a = it.normalized_attributes.attributes
+        self.assertEqual((a["kind"], a["rated_current_a"], a["breaking_capacity_ka"], a["poles"],
+                          a["sensitivity_ma"]), ("ELCB", 20, 2.5, 2, 30))
+        # 누전차단기 계열이 아닌 배선용 모델(ABE32Fb)이 누전차단기로 잘못 올라온 카드는 제외됐다
+        self.assertIsNone(self.store.item("kspec:kr:breaker:ls-electric-abe32fb-20a-3p"))
+        # 기존 상세 수집 품목(아이마켓 VAT 별도)이 스피드몰 목록 오퍼(VAT 포함)와 교차 확인된다
+        sch = self.store.item("kspec:kr:breaker:seoul-sanjeon-sch-32-20a-2p")
+        self.assertEqual(len(sch.offers), 2)
+        self.assertTrue(sch.provenance_and_trust.cross_checked)
+        # 상세 페이지에서 이미 수집한 스피드몰 상품코드(LL7CT)는 목록에서 중복 오퍼로 들어오지 않는다
+        abe = self.store.item("kspec:kr:breaker:ls-electric-abe32fb-30a-2p")
+        self.assertEqual(sum(1 for s in abe.provenance_and_trust.sources if "LL7CT" in s.url), 1)
+
 
 # ==========================================================================
 # 2. 콜드스타트 유입 장치
@@ -324,6 +391,14 @@ class TestColdStart(Base):
         self.assertIn("remotes", server_json)
         self.assertEqual(server_json["remotes"][0]["type"], "streamable-http")
         self.assertEqual(server_json["version"], "0.1.0")
+        # G-14/G-15 피드백: 제목·설명에 한국어/영문 핵심 검색 키워드 포함
+        self.assertIn("Korea Electrical Specs, Prices & Public Grants", server_json["title"])
+        self.assertIn("한국 전기자재·지원사업", server_json["title"])
+        desc = server_json["description"]
+        self.assertIn("Compare Korea electrical material prices, KS/KC specs & public grants", desc)
+        self.assertIn("한국 전기·배전자재 단가·규격·지원사업 비교", desc)
+        for kw in ("전기자재", "배선용차단기", "MCCB", "SMPS", "단자대", "분전함", "정부지원사업", "단가 비교", "B2B 견적 RFQ"):
+            self.assertIn(kw, desc, f"server.json description 에 '{kw}' 누락")
         cfg = json.loads((man / "install" / "mcp_config.json").read_text(encoding="utf-8"))
         self.assertIn("kspechub", cfg["mcpServers"])
         dl = (man / "install" / "cursor_deeplink.txt").read_text(encoding="utf-8").strip()
@@ -609,7 +684,7 @@ class TestMCP(Base):
         self.assertEqual(r.status_code, 200)
         paths = r.json()["paths"]
         for p in ("/mcp", "/compare/{category}", "/item/{item_id}", "/robots.txt", "/sitemap.xml", "/llms.txt",
-                  "/.well-known/mcp.json"):
+                  "/.well-known/mcp.json", "/stats"):
             self.assertIn(p, paths)
         h = self.client.get("/health").json()
         self.assertEqual(h["status"], "ok")
@@ -634,7 +709,9 @@ class TestTokenSavings(Base):
             res = self.call_tool("compare_items", {"item_ids": ids5})
             mcp_text = res["content"][0]["text"]
             q = {"circuit-breaker": "차단기", "cable": "전선", "distribution-panel": "분전반",
-                 "smps": "SMPS", "terminal-block": "단자대", "gov-support": "지원사업"}[slug]
+                 "smps": "SMPS", "terminal-block": "단자대", "magnetic-contactor": "전자접촉기",
+                 "relay-timer": "릴레이", "protective-relay": "계전기", "inverter": "인버터",
+                 "spd": "서지보호기", "gov-support": "지원사업"}[slug]
             res_s = self.call_tool("search_specs", {"query": q, "category": slug, "limit": 5})
             search_text = res_s["content"][0]["text"]
             h, m, mc, sc = count_tokens(html), count_tokens(md), count_tokens(mcp_text), count_tokens(search_text)
@@ -902,8 +979,8 @@ class TestG2BOpenAPI(unittest.TestCase):
         finally:
             if saved is not None:
                 os.environ["G2B_SERVICE_KEY"] = saved
-        self.assertEqual(len(raw), 49)
-        self.assertEqual(len(build_db(raw).items), 45)
+        self.assertEqual(len(raw), 457)
+        self.assertEqual(len(build_db(raw).items), 447)
         self.assertFalse(cl["g2b_openapi"]["enabled"])
         self.assertEqual(cl["g2b_openapi"]["records"], 0)
         self.assertTrue(any(r.get("key") == "g2b_openapi" and r.get("outcome") == "skipped_missing_key"
@@ -1022,6 +1099,182 @@ class TestG2BOpenAPI(unittest.TestCase):
         self.assertEqual(items, [{"a": 1}])
         self.assertEqual(meta["totalCount"], 1)
         self.assertEqual(collector._g2b_extract_items({"response": {"header": {"resultCode": "00"}, "body": {"items": ""}}})[0], [])
+
+
+# ==========================================================================
+# 9. 유입 통계(/stats) — 봇 분류·SQLite 집계·프라이버시
+# ==========================================================================
+
+class TestStats(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._dir = tempfile.TemporaryDirectory(prefix="kspec_stats_test_")
+        cls.db_path = Path(cls._dir.name) / "stats.sqlite3"
+        cls.app = server.create_app(base_url_override=BASE, stats_db_path=cls.db_path)
+        cls.client = TestClient(cls.app)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._dir.cleanup()
+
+    def setUp(self):
+        self.app.state.stats.reset()
+
+    def test_90_bot_and_surface_classification(self):
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; OAI-SearchBot/1.0; +https://openai.com)"), "OAI-SearchBot")
+        self.assertEqual(classify_bot("ChatGPT-User/1.0"), "ChatGPT-User")
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; PerplexityBot/1.0)"), "PerplexityBot")
+        self.assertEqual(classify_bot("ClaudeBot/1.0"), "ClaudeBot")
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; Claude-SearchBot/1.0)"), "Claude-SearchBot")
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), "Googlebot")
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)"), "Yeti")
+        self.assertEqual(classify_bot("Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"), "Bingbot")
+        self.assertEqual(classify_bot("kspechub-mcp/0.1"), "MCP_Client")
+        self.assertEqual(classify_bot("python-httpx/0.27", "/mcp"), "MCP_Client")
+        self.assertEqual(classify_bot("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36"), "Human/Browser")
+        self.assertEqual(classify_bot("curl/8.4.0", "/llms.txt"), "API/CLI")
+        self.assertEqual(classify_surface("/compare/circuit-breaker"), ("compare", "circuit-breaker", None))
+        self.assertEqual(classify_surface("/compare/spd.md"), ("compare", "spd", None))
+        self.assertEqual(classify_surface("/item/kspec:kr:breaker:x.md"), ("item", None, "kspec:kr:breaker:x"))
+        self.assertEqual(classify_surface("/llms.txt")[0], "llms")
+        self.assertEqual(classify_surface("/mcp")[0], "mcp")
+        self.assertEqual(category_from_item_id("kspec:kr:breaker:x"), "circuit-breaker")
+        self.assertEqual(category_from_item_id("kspec:kr:prelay:x"), "protective-relay")
+        self.assertIsNone(classify_surface("/stats")[0])
+        self.assertIsNone(classify_surface("/health")[0])
+
+    def test_91_tracking_and_json_summary(self):
+        self.client.get("/compare/circuit-breaker", headers={"User-Agent": "Mozilla/5.0 (compatible; Yeti/1.1)"})
+        self.client.get("/compare/circuit-breaker.md", headers={"User-Agent": "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)"})
+        self.client.get("/item/kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p",
+                        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/131 Safari/537.36"})
+        self.client.get("/llms.txt", headers={"User-Agent": "PerplexityBot/1.0"})
+        self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                        "params": {"name": "search_specs", "arguments": {"query": "차단기 20A"}}},
+                         headers={"User-Agent": "kspechub-mcp/0.1"})
+        self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+                         headers={"User-Agent": "kspechub-mcp/0.1"})
+        # 추적 대상이 아닌 요청은 집계되지 않는다
+        self.client.get("/health")
+        self.client.get("/")
+        r = self.client.get("/stats?format=json")
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual(d["total_hits"], 6)
+        self.assertEqual(d["by_bot"]["Yeti"], 1)
+        self.assertEqual(d["by_bot"]["OAI-SearchBot"], 1)
+        self.assertEqual(d["by_bot"]["PerplexityBot"], 1)
+        self.assertEqual(d["by_bot"]["Human/Browser"], 1)
+        self.assertEqual(d["by_bot"]["MCP_Client"], 2)
+        self.assertEqual(d["by_surface"]["compare"], 2)
+        self.assertEqual(d["by_surface"]["item"], 1)
+        self.assertEqual(d["by_surface"]["llms"], 1)
+        self.assertEqual(d["by_surface"]["mcp"], 2)
+        cats = {c["category"]: c["hits"] for c in d["top_categories"]}
+        # 비교 페이지 2건 + 해당 카테고리 품목 페이지 1건
+        self.assertEqual(cats["circuit-breaker"], 3)
+        self.assertEqual(d["top_items"][0]["item_id"], "kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p")
+        self.assertEqual(d["top_items"][0]["category"], "circuit-breaker")
+        self.assertEqual(d["mcp"]["requests"], 2)
+        self.assertEqual(d["mcp"]["by_method"].get("tools/call"), 1)
+        self.assertEqual(d["mcp"]["by_method"].get("tools/list"), 1)
+        self.assertEqual(d["mcp"]["tools"].get("search_specs"), 1)
+        self.assertEqual(len(d["by_day"]), 1)
+        self.assertEqual(d["by_day"][0]["total"], 6)
+        self.assertEqual(len(d["recent"]), 6)
+
+    def test_92_html_page_and_privacy(self):
+        import sqlite3
+
+        self.client.get("/compare/smps", headers={"User-Agent": "Mozilla/5.0 (compatible; ClaudeBot/1.0)"})
+        r = self.client.get("/stats")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/html", r.headers["content-type"])
+        self.assertIn("noindex", r.text)
+        self.assertIn("ClaudeBot", r.text)
+        # 저장소에는 봇 그룹·경로·시각만 — IP·User-Agent 원문 컬럼이 없다
+        conn = sqlite3.connect(str(self.db_path))
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(hits)")]
+        conn.close()
+        self.assertEqual(sorted(cols), sorted(["id", "ts", "date", "bot", "surface", "path", "category",
+                                                "item_id", "status", "mcp_method", "mcp_tool"]))
+        self.assertNotIn("ua", cols)
+        self.assertNotIn("ip", cols)
+        js = self.client.get("/stats?format=json&days=7").json()
+        self.assertEqual(js["days"], 7)
+        self.assertGreaterEqual(js["total_hits"], 1)
+        self.assertIn("privacy_note", js)
+
+    def test_93_robots_disallow_stats(self):
+        txt = self.client.get("/robots.txt").text
+        self.assertIn("Disallow: /stats", txt)
+        for bot in ("OAI-SearchBot", "PerplexityBot", "Claude-SearchBot", "Googlebot", "Yeti"):
+            self.assertRegex(txt, rf"User-agent: {re.escape(bot)}\s*\nAllow: /", f"robots.txt 에 {bot} Allow: / 유지")
+
+
+# ==========================================================================
+# 10. 검색엔진 소유확인 메타 태그 (google / bing / naver)
+# ==========================================================================
+
+class TestVerificationMeta(unittest.TestCase):
+    def setUp(self):
+        self._env = {k: os.environ.pop(k, None) for k in server.VERIFICATION_ENV}
+
+    def tearDown(self):
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def test_95_default_meta_tags_in_head(self):
+        from unittest.mock import patch
+
+        with patch.object(server, "VERIFICATION_FILE", ROOT / "no-such-verification.json"):
+            meta = server.verification_meta()
+            self.assertEqual(meta["google-site-verification"], "NxLexoJlmF12vnTMy8Kn2vk2HNR3s90YPlAMnMA6sS0")
+            self.assertEqual(meta["msvalidate.01"], "8D2180163C8D604B8740A501BA4C561F")
+            self.assertEqual(meta["naver-site-verification"], "f6589f6a4f101236fdbfc1f90511877fc2c3c435")
+            with tempfile.TemporaryDirectory() as td:
+                app = server.create_app(base_url_override=BASE, stats_db_path=Path(td) / "s.db")
+                c = TestClient(app)
+                for path in ("/", "/compare/smps", "/item/kspec:kr:breaker:jinhung-jeb-e2s-20a-2p", "/stats"):
+                    head = c.get(path).text.split("</head>")[0]
+                    self.assertIn('<meta name="google-site-verification" content="NxLexoJlmF12vnTMy8Kn2vk2HNR3s90YPlAMnMA6sS0">', head, path)
+                    self.assertIn('<meta name="msvalidate.01" content="8D2180163C8D604B8740A501BA4C561F">', head, path)
+                    self.assertIn('<meta name="naver-site-verification" content="f6589f6a4f101236fdbfc1f90511877fc2c3c435">', head, path)
+
+    def test_96_env_overrides_and_json_fallback(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            vf = Path(td) / "verification_meta.json"
+            vf.write_text(json.dumps({"google": "JSON-GOOGLE", "msvalidate.01": "JSON-BING",
+                                      "naver-site-verification": "JSON-NAVER"}), encoding="utf-8")
+            with patch.object(server, "VERIFICATION_FILE", vf):
+                meta = server.verification_meta()
+                self.assertEqual(meta["google-site-verification"], "JSON-GOOGLE")
+                self.assertEqual(meta["msvalidate.01"], "JSON-BING")
+                self.assertEqual(meta["naver-site-verification"], "JSON-NAVER")
+                os.environ["GOOGLE_SITE_VERIFICATION"] = "ENV-GOOGLE"
+                try:
+                    meta2 = server.verification_meta()
+                finally:
+                    os.environ.pop("GOOGLE_SITE_VERIFICATION", None)
+                self.assertEqual(meta2["google-site-verification"], "ENV-GOOGLE")  # 환경변수 우선
+                self.assertEqual(meta2["msvalidate.01"], "JSON-BING")
+
+    def test_97_unset_defaults_render_nothing(self):
+        from unittest.mock import patch
+
+        with patch.object(server, "VERIFICATION_DEFAULTS", {}), \
+             patch.object(server, "VERIFICATION_FILE", ROOT / "no-such-verification.json"):
+            with tempfile.TemporaryDirectory() as td:
+                app = server.create_app(base_url_override=BASE, stats_db_path=Path(td) / "s.db")
+                html = TestClient(app).get("/").text
+                self.assertNotIn("google-site-verification", html)
+                self.assertNotIn("msvalidate.01", html)
+                self.assertNotIn("naver-site-verification", html)
 
 
 def tearDownModule():

@@ -1,12 +1,13 @@
 # K-SpecHub — AI 표준 비교·유통허브 MVP v0.1
 
-> 한국 전기·배전자재(**차단기·전선·분전반·SMPS·단자대**) 단가·규격과 **공공 지원사업 공고**를
+> 한국 전기·배전자재(**차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이/타이머·보호계전기 EOCR·인버터/변압기·서지보호기 SPD**) 단가·규격과 **공공 지원사업 공고**를
 > 하나의 표준 스키마(정규 ID · 정규화 규격 · 가격유형 · VAT · 출처 · 검증시각 · null_reason)로 정규화해
 > **① SSR HTML + JSON-LD · ② 마크다운 미러 · ③ 원격 MCP** 세 표면에 동시에 내보내는 허브.
 > 구현·실측일: **2026-12-25** · 폴더: `/workspace/ai-hub-mvp` (기존 폐기된 `hanjul-mvp`와 별개 프로젝트)
 
-- 실측 데이터: **45개 항목** (전기자재 33 + 지원사업 공고 12) · 가격 오퍼 37건 · 출처 61건 · **테스트 53/53 통과**
-- 토큰 절감(실측, tiktoken cl100k_base): HTML 대비 **마크다운 미러 −63.8%**, **MCP 응답 −84.4%**
+- 실측 데이터: **447개 항목** (전기자재 418 + 지원사업 공고 29) · 가격 오퍼 425건 · 출처 486건 · **테스트 63/63 통과**
+- 2026-12-25 확장: 품목 45 → **447개** (카테고리 6 → 11), **유입 통계 `/stats`**(SQLite, 봇 그룹 분류), **검색엔진 소유확인 메타 태그** 3종 내장
+- 토큰 절감(실측, tiktoken cl100k_base): HTML 대비 **마크다운 미러 −57.4%**, **MCP 응답 −96.0%**
 - 상세 결과: [`test_report.md`](test_report.md) · 계측 원본 [`tests/results.json`](tests/results.json)
 
 ---
@@ -39,14 +40,18 @@ curl -s http://127.0.0.1:8000/robots.txt
 curl -s http://127.0.0.1:8000/llms.txt
 curl -s http://127.0.0.1:8000/.well-known/mcp.json
 curl -s http://127.0.0.1:8000/sitemap.xml | head -20
+
+# 유입 통계 (HTML / JSON) — 봇 그룹별·일자별·카테고리/품목별·MCP 툴별 호출
+curl -s http://127.0.0.1:8000/stats | head -40
+curl -s 'http://127.0.0.1:8000/stats?format=json&days=7'
 ```
 
 ```bash
-# 테스트 (53개)
+# 테스트 (63개)
 python3 -m unittest tests.test_mvp -v
 
 # 데이터 재수집 (실시간 네트워크 → data/items.json 갱신)
-python3 collector.py            # 실시간 수집 (36개 공개 페이지)
+python3 collector.py            # 실시간 수집 (64개 공개 페이지)
 python3 collector.py --offline  # data/cache 스냅샷으로 재구성
 
 # 조달청 OpenAPI 실단가(선택): 인증키를 넣으면 자동 호출 → 신뢰등급 A 승격, 없으면 기존 수집만(폴백)
@@ -78,7 +83,7 @@ python3 configure_domain.py --domain mcp.example.kr --github-user my-gh --apply
 python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder 잔존 · IndexNow 페이로드 · 매니페스트 일치)
 ```
 
-- **환경변수** (`render.yaml` 의 `envVars` / Docker `-e`): `PORT`(기본 8000) · `G2B_SERVICE_KEY`(선택, 공공데이터포털 조달청 나라장터 쇼핑몰 품목정보 OpenAPI 인증키) · `G2B_OPERATIONS`(기본 `mas,thpty,ucntrct`) · `G2B_QUERY_NAMES`(품명 후보, 쉼표 구분) · `G2B_NUM_ROWS`(100) · `G2B_MAX_PAGES`(3).
+- **환경변수** (`render.yaml` 의 `envVars` / Docker `-e`): `PORT`(기본 8000) · `G2B_SERVICE_KEY`(선택, 공공데이터포털 조달청 나라장터 쇼핑몰 품목정보 OpenAPI 인증키) · `G2B_OPERATIONS`(기본 `mas,thpty,ucntrct`) · `G2B_QUERY_NAMES`(품명 후보, 쉼표 구분) · `G2B_NUM_ROWS`(100) · `G2B_MAX_PAGES`(3) · `STATS_DB_PATH`(유입 통계 SQLite 경로, 기본 `logs/stats.sqlite3`) · 소유확인 `GOOGLE_SITE_VERIFICATION` · `BING_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION`(선택, 있으면 기본값보다 우선).
 - **G2B OpenAPI 스캐폴딩** (`collector.py` `collect_g2b`): 키가 없으면 네트워크를 호출하지 않고 `skipped_missing_key` 로그만 남긴 뒤 기존 공개 페이지 수집으로 폴백합니다. 키가 들어오면 `getMASCntrctPrdctInfoList`(MAS)·`getThptyUcntrctPrdctInfoList`(제3자단가)·`getUcntrctPrdctInfoList`(일반단가)를 호출해 **trust_grade A · source_kind `public_api`** 오퍼를 추가하고, 같은 정규 ID 의 기존 소매 오퍼 품목은 신뢰등급이 A 로 승격됩니다. `serviceKey` 는 URL·로그·`source_url` 어디에도 남기지 않습니다. 기본 품명 후보(`G2B_QUERY_NAMES`)는 사이트 분류명에 맞춰 조정하세요(data.go.kr 은 `prdctClsfcNoNm` 정확 일치만 필터).
 
 ---
@@ -127,16 +132,21 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 - **가격유형 분리**: `retail_listed`(민간 소매 표시가) · `g2b_mas_contract`(다수공급자계약) · `g2b_3rd_party`(제3자단가계약) 등.
 - **신뢰등급**: `A` 공공기관 공식 원문(기업마당·K-Startup) · `B` 공공데이터 재게시(원출처 표기, 나라장터 재게시) · `C` 공개 상품페이지 사실 추출.
 - **`null_reason`**: 값이 없는 항목은 0/빈 값이 아니라 사유 코드(`not_published` · `not_applicable` · `source_blocked` · `not_checked` · `conflicting`)로 기록 — 총 157개 필드.
-- **실측 데이터**: `data/items.json`(45항목) · `data/raw_records.json`(49 레코드) · `data/collection_log.json`(36 요청 + 차단 10건) · `data/cache/`(원문 HTML 스냅샷+sha256).
+- **실측 데이터**: `data/items.json`(447항목) · `data/raw_records.json`(457 레코드) · `data/collection_log.json`(64 페이지 캐시 + 차단·제외 10건 + 제외 카드 82건) · `data/cache/`(원문 HTML 스냅샷+sha256).
 
 | 카테고리 | slug | 항목 | 예 |
 |---|---|---:|---|
-| 차단기 | `circuit-breaker` | 9 | 누전차단기 JEB-E2S·SEH-32·SCH-32, 배선용 BS32d·ABE32b·ABE32Fb·ABS32C |
+| 차단기 | `circuit-breaker` | 138 | 누전차단기(ELCB) 32GRHD·EBS·EBN·SEH-32·SCH-32·JEB-E2S, 배선용(MCCB) ABE·ABS·ABN·BS32d·SBH-32·BK63H·NSX·NF 등 |
 | 전선·케이블 | `cable` | 8 | TFR-CV 2.5SQ 1C~4C, LS전선 F-CV 1C~4C (1m 단가) |
 | 분전반 | `distribution-panel` | 4 | 나라장터 MAS·제3자단가 계약단가 3건(20회로), HSBOX 분전함 |
-| 전원장치 | `smps` | 7 | 삼원액트 PSR120-24 등 5종, 알씨파워 24V 5A, MPS 48V 2A |
+| 전원장치 | `smps` | 12 | 삼원액트 IOLink PSR 시리즈 10종, 알씨파워 24V 5A, MPS 48V 2A |
 | 단자대 | `terminal-block` | 5 | 전오전기 JOTB-20-20, 동아뉴텍 20A 20P, 보영전기 10P·15P·20P |
-| 지원사업 공고 | `gov-support` | 12 | 기업마당 8건 + K-Startup 4건 (2026-12-25 기준 접수중·접수예정) |
+| 전자접촉기 | `magnetic-contactor` | 48 | LS일렉트릭 MC-18b·MC-40A·GMC-30P2, 슈나이더 LC1D18M7·LC1D32M7 등 (정격전류·극수·코일전압·보조접점) |
+| 릴레이·타이머 | `relay-timer` | 84 | 오므론 H3Y-2·H3CR·G2R/LY 릴레이, 오토닉스 AT8·FS4E·CT6M 타이머, 건흥전기 KH-103 릴레이 |
+| 보호계전기 | `protective-relay` | 56 | 슈나이더 EOCR·i3MZ·3DM2, LS GMP·MT/GTH 과부하계전기 (전류범위·조작전원·출력접점) |
+| 인버터·변압기 | `inverter` | 56 | LS LSLV·SV 인버터, 미쓰비시 FR-A/E/D, DC/AC 인버터, 한일 변압기·트랜스 |
+| 서지보호기 | `spd` | 7 | 강원전자 NM-SP 시리즈(RJ-45·BNC·단자형), 이지넷, 존슨콘트롤 |
+| 지원사업 공고 | `gov-support` | 29 | 기업마당 14건 + K-Startup 15건 (2026-12-25 기준 접수중 27·접수예정 2) |
 
 ### ② Pull + Push 3표면 서버 — `server.py` (FastAPI) · `render.py` · `mcp_tools.py` · `templates/`
 
@@ -164,7 +174,7 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 | 장치 | 파일/경로 | 상태 |
 |---|---|---|
 | `robots.txt` — `OAI-SearchBot`·`PerplexityBot`·`Claude-SearchBot`·`Googlebot`·`Yeti` 등 15개 봇 명시적 `Allow: /` + Sitemap | `server.py` → `GET /robots.txt` | ✅ 동작 |
-| `sitemap.xml` — `/compare/*`(HTML·.md) + `/item/*`(HTML·.md) 전 URL + lastmod | `GET /sitemap.xml` | ✅ 동작 (104 URL) |
+| `sitemap.xml` — `/compare/*`(HTML·.md) + `/item/*`(HTML·.md) 전 URL + lastmod | `GET /sitemap.xml` | ✅ 동작 (918 URL) |
 | `indexnow_ping.py` — Bing·Naver(·공용) 제출, **기본 dry-run**, 형식 검증기 + self-test 9/9 | `indexnow_ping.py` · `indexnow.json` · 키 파일 `GET /{key}.txt` | ✅ dry-run 검증 / `--live`는 도메인 후 |
 | Official MCP Registry `server.json` (streamable-http `remotes`) | `registry_manifest/server.json` | ✅ 작성 (placeholder 2개 교체 필요) |
 | npx 브리지 (stdio↔HTTP, Node 18+, 의존성 0) | `registry_manifest/npx_bridge/{package.json,index.js}` | ⚠️ 코드 작성 완료, node 없는 환경이라 실행 검증 못 함 |
@@ -172,20 +182,39 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 
 ### ④ 자동화 테스트 & 실측 — `tests/test_mvp.py`
 
-- **53개 통합 테스트 전부 통과** (스키마 13 · 콜드스타트 8 · Pull 8 · MCP 11 · 토큰 실측 1 · 배포 패키징 3 · configure_domain 5 · G2B 스캐폴딩 4).
+- **63개 통합 테스트 전부 통과** (스키마 16 · 콜드스타트 8 · Pull 8 · MCP 11 · 토큰 실측 1 · 배포 패키징 3 · configure_domain 5 · G2B 스캐폴딩 4 · 유입 통계 4 · 소유확인 메타 3).
 - HTML 대비 마크다운/MCP 토큰 절감률 실측 (tiktoken `cl100k_base`):
 
 | 카테고리 | HTML | .md | 절감 | MCP compare | 절감 |
 |---|---:|---:|---:|---:|---:|
-| circuit-breaker | 10,053 | 3,565 | −64.5% | 1,204 | −88.0% |
-| cable | 9,302 | 3,232 | −65.3% | 1,372 | −85.3% |
-| distribution-panel | 6,048 | 1,961 | −67.6% | 1,052 | −82.6% |
-| smps | 7,725 | 2,759 | −64.3% | 1,208 | −84.4% |
-| terminal-block | 6,477 | 2,153 | −66.8% | 1,246 | −80.8% |
-| gov-support | 8,181 | 3,620 | −55.8% | 1,365 | −83.3% |
-| **합계/평균** | **47,786** | **17,290** | **−63.8%** | — | **−84.4%** |
+| circuit-breaker | 94,488 | 39,065 | −58.7% | 1,124 | −98.8% |
+| cable | 9,463 | 3,232 | −65.8% | 1,368 | −85.5% |
+| distribution-panel | 6,209 | 1,961 | −68.4% | 1,050 | −83.1% |
+| smps | 11,041 | 4,308 | −61.0% | 1,222 | −88.9% |
+| terminal-block | 6,638 | 2,153 | −67.6% | 1,246 | −81.2% |
+| magnetic-contactor | 35,153 | 15,710 | −55.3% | 1,163 | −96.7% |
+| relay-timer | 53,665 | 23,770 | −55.7% | 1,016 | −98.1% |
+| protective-relay | 39,457 | 17,631 | −55.3% | 1,174 | −97.0% |
+| inverter | 37,287 | 16,300 | −56.3% | 969 | −97.4% |
+| spd | 7,336 | 2,422 | −67.0% | 1,022 | −86.1% |
+| gov-support | 15,566 | 8,094 | −48.0% | 1,246 | −92.0% |
+| **합계** | **316,303** | **134,646** | **−57.4%** | — | **−96.0%** |
 
-개별 품목 페이지(45개): 마크다운이 HTML 대비 평균 30.4% (24.8~44.3%) → −56~−75%.
+개별 품목 페이지(447개): 마크다운이 HTML 대비 평균 26.2% (23.2~45.1%).
+
+### ⑤ 유입 통계 `/stats` & 검색엔진 소유확인 메타 태그 (2026-12-25 추가)
+
+| 항목 | 구현 |
+|---|---|
+| 추적 경로 | `/compare/*` · `/item/*` · `/llms.txt` · `/llms-full.txt` · `/mcp` (`tools/call` 툴 이름별 카운트 포함) |
+| 봇 분류 (`stats.py` `classify_bot`) | `OAI-SearchBot` · `ChatGPT-User` · `GPTBot` · `PerplexityBot` · `Perplexity-User` · `Claude-SearchBot` · `ClaudeBot` · `Claude-User` · `Googlebot` · `Bingbot` · `Yeti` · `Daumoa` · `Applebot` · `MCP_Client` · `Human/Browser` · `API/CLI` · `Other` |
+| 저장 | SQLite `logs/stats.sqlite3` (`STATS_DB_PATH` 로 변경 가능) + JSONL `logs/requests.jsonl` — **IP·User-Agent 원문 미저장**, 봇 그룹·경로·시각·상태만 |
+| 조회 | `GET /stats` (HTML, `noindex`) · `GET /stats?format=json` · `?days=N`(1~365) — 봇별 · 표면별 · 일자별 · 인기 카테고리/품목 · MCP method·툴별 · 최근 호출 |
+| robots | `User-agent: * → Disallow: /stats` (검색 결과 비노출) |
+| 소유확인 메타 태그 (`templates/base.html`) | `google-site-verification` · `msvalidate.01` · `naver-site-verification` 3종을 기본값으로 `<head>` 에 출력. 우선순위: 환경변수(`GOOGLE_SITE_VERIFICATION`·`BING_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION`) > `verification_meta.json`(같은 이름 또는 `google`/`bing`/`naver` 키) > 내장 기본값. 모두 비우면 출력 안 함 |
+| 테스트 | `TestStats` (봇/표면 분류·집계·프라이버시·robots) · `TestVerificationMeta` (기본값·환경변수/JSON 우선순위·미설정 시 미출력) |
+
+> Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로 `logs/stats.sqlite3` 통계는 재배포·재시작 시 초기화됩니다.
 
 ---
 
@@ -195,24 +224,26 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 ai-hub-mvp/
 ├─ README.md · test_report.md
 ├─ schema.py            # 3계층 표준 스키마 v0.1 (Pydantic): Identity·NormalizedAttributes·PriceOffer·PriceSummary·ProvenanceAndTrust·Item·ItemDB·null_reason
-├─ categories.py        # 카테고리 6종 레지스트리 (질의형 제목·설명·키워드·신선도 기준·컬럼)
+├─ categories.py        # 카테고리 11종 레지스트리 (질의형 제목·설명·키워드·신선도 기준·컬럼)
 ├─ normalizer.py        # 규격 파서·단위 정규화·정규 ID·오퍼 병합·VAT 환산·가격 요약·신선도·null_reason
-├─ collector.py         # 실측 수집기 (httpx+BeautifulSoup, 36 페이지, data/cache 스냅샷, --offline)
-├─ render.py            # SSR HTML(Jinja2)·마크다운 미러·JSON-LD
-├─ server.py            # FastAPI: /compare /item /mcp /robots.txt /sitemap.xml /llms.txt /.well-known/mcp.json /data/* · 요청 로거
+├─ collector.py         # 실측 수집기 (httpx+BeautifulSoup, 64 페이지, data/cache 스냅샷, --offline)
+├─ stats.py             # 유입 통계 — 봇 분류·SQLite 로깅·집계 (IP/UA 원문 미저장)
+├─ render.py            # SSR HTML(Jinja2)·마크다운 미러·JSON-LD·/stats HTML
+├─ server.py            # FastAPI: /compare /item /mcp /stats /robots.txt /sitemap.xml /llms.txt /.well-known/mcp.json /data/* · 요청 로거 · 소유확인 메타
 ├─ mcp_tools.py         # MCP 툴 4종 + JSON-RPC 2.0 처리 + 서버 카드
-├─ templates/           # base.html · index.html · compare.html · item.html
+├─ templates/           # base.html · index.html · compare.html · item.html · stats.html
 ├─ Dockerfile · .dockerignore · render.yaml · requirements.txt   # 컨테이너·Render 무료 배포 (PORT 환경변수 1커맨드 기동)
 ├─ configure_domain.py  # 도메인·GitHub 계정 placeholder 일괄 치환(dry-run/--apply/--check) — domain_config.json 에 적용 기록
 ├─ indexnow_ping.py · indexnow.json   # IndexNow dry-run/라이브 제출 + 소유확인 키
 ├─ registry_manifest/   # server.json · install/(스니펫·Cursor 딥링크·SKILL.md) · npx_bridge/
 ├─ data/
-│   ├─ items.json           # 정규화 DB (45 항목, schema v0.1)
-│   ├─ raw_records.json     # 수집 평면 레코드 (49)
-│   ├─ collection_log.json  # 36 요청 결과 + 차단/제외 10건
+│   ├─ items.json           # 정규화 DB (447 항목, schema v0.1)
+│   ├─ raw_records.json     # 수집 평면 레코드 (457)
+│   ├─ collection_log.json  # 64 페이지 HTTP 200 스냅샷 로그 + 차단/제외 10건 + 제외 카드 82건
 │   ├─ indexnow_payload_preview.json
 │   └─ cache/               # 원문 HTML 스냅샷 + .meta.json(sha256·retrieved_at)
-├─ logs/requests.jsonl      # 요청 로그 (UA·경로·ms·MCP method/tool)
+├─ logs/requests.jsonl      # 요청 로그 (봇 그룹·경로·ms·MCP method/tool — UA 원문 미저장)
+├─ logs/stats.sqlite3       # 유입 통계 DB (gitignore, 런타임 생성)
 └─ tests/test_mvp.py · tests/results.json · tests/__init__.py
 ```
 
@@ -230,7 +261,11 @@ ai-hub-mvp/
 | SMPS·단자대·차단기 대부분 | 단일 출처 → `cross_checked=false`, confidence 0.78~0.85 |
 | VAT 미표기 | 추정 안 하고 null + `not_published` (예: 영스엠알오 5,850원) |
 | npx 브리지 | node/npm 없음 → 실행 검증 못 함 (`node --check index.js` 권장) |
-| IndexNow `--live` | 도메인·키 파일 배포 전이라 미실행 (dry-run + self-test 9/9 통과) |
+| IndexNow `--live` | 2026-12-25 첫 실행 완료 (결과는 본 문서 하단·배포 로그 참조) |
+| 스피드몰 목록에서 파생한 품목 | 목록 카드의 VAT 포함 표시가(원)을 `data-selling-price`(VAT 별도가) ×1.1 과 대조해 기록. 일부 카드(예: LS ABE32Fb 30A 2P 30AF ₩20,900 vs 50AF ₩23,100)는 같은 모델명·정격 안에 프레임이 다른 상품코드가 섞여 있어 오퍼가 2건으로 보임 |
+| HFIX/HIV 옥내전선·RCCB | Tier1 권고 중 미수집 — 스피드몰 목록 카드가 `1.5~4.5SQ` 같은 시리즈 범위/범위가로만 올라와 있어 상세 페이지의 옵션표 파서가 필요함(후속 작업) |
+| 유입 통계 지속성 | Render 무료 티어의 임시 파일시스템으로 인해 재배포·재시작 시 `logs/stats.sqlite3` 초기화(영구 보관은 외부 DB/스토리지 필요) |
+| 거래번호 자동 인증(소유확인 메타) | 3개 검색엔진의 메타 태그는 서빙 확인용으로만 두었고, 실제 소유확인 버튼 클릭은 Muse(사용자)가 진행 |
 
 차단·제외 전체 목록은 `data/collection_log.json` 의 `blocked_or_skipped` 와 `test_report.md §5.3` 참조.
 
@@ -251,7 +286,9 @@ ai-hub-mvp/
 ### T+1 ~ T+2h — 크롤러·검색엔진 등록
 
 - [ ] `curl -s https://<도메인>/robots.txt` — OAI-SearchBot·PerplexityBot·Claude-SearchBot·Googlebot·Yeti `Allow: /` + Sitemap 확인
-- [ ] `curl -s https://<도메인>/sitemap.xml` — 104 URL(compare/item HTML·.md) 확인
+- [ ] `curl -s https://<도메인>/sitemap.xml` — 918 URL(compare 11카테고리·item 447개 HTML·.md) 확인
+- [ ] **소유확인 메타 태그**: `curl -s https://<도메인>/ | grep -E 'google-site-verification|msvalidate.01|naver-site-verification'` — 3종이 HTML `<head>` 에 실제 서빙되는지 확인 후 GSC·Bing·네이버 소유확인 버튼 클릭
+- [ ] (선택) 발급값을 바꿀 경우 `verification_meta.json` 또는 환경변수 `GOOGLE_SITE_VERIFICATION`·`BING_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION` 설정
 - [ ] **IndexNow 제출**: `python3 indexnow_ping.py --live --check-key` → Bing·Naver 200/202 확인 (Google 은 IndexNow 미참여 → 아래 GSC)
 - [ ] **Google Search Console**: 도메인 소유 확인 → `sitemap.xml` 제출 → URL 검사(`/compare/circuit-breaker`)
 - [ ] **Bing Webmaster Tools**: 사이트 추가 + IndexNow 키·sitemap 확인 (ChatGPT 검색은 Bing 색인 경유)
@@ -283,7 +320,9 @@ ai-hub-mvp/
 
 ## 6. 참고 메모
 
-- `server.py` 의 `logs/requests.jsonl` 은 프라이버시 최소화를 위해 UA·경로·ms·MCP method/tool 만 기록(요청 본문·IP 미기록).
+- `server.py` 의 `logs/requests.jsonl` 은 프라이버시 최소화를 위해 봇 그룹·경로·ms·MCP method/tool 만 기록(요청 본문·IP·UA 원문 미기록). `/stats` 집계는 `logs/stats.sqlite3` (SQLite) 에서 수행.
+- `templates/base.html` 은 검색엔진 소유확인 메타 태그를 항상 출력한다 — 값을 바꾸려면 환경변수(`GOOGLE_SITE_VERIFICATION`·`BING_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION`) 또는 `verification_meta.json` 을 쓴다.
+- `sales_targets_20.md` · `sales_targets_20.csv` 는 `.gitignore` 대상으로, 사용자기록 전용이라 저장소에 포함하지 않는다.
 - `data/cache/` 에 원문 HTML 스냅샷(약 9MB)과 sha256 메타를 보관 — 수집 시점 재현·감사용. `collector.py --offline` 으로 네트워크 없이 DB 재구성 가능.
 - `tests/results.json`: 마지막 테스트 실행의 토큰 계측 원본.
 - 이 MVP 는 전략서(`handoffs/🌐-ai-마크다운-표준화-유통허브-전략-분석/마크다운_유통허브_전략.md`)의 1순위 첫 쐐기(한국 전기·배전자재 + 공공조달·지원사업)를 실행한 **v0.1** 이며, 유료 결제·도메인·클라우드 배포는 포함하지 않습니다.

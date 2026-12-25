@@ -138,6 +138,134 @@ CATEGORIES: dict[str, dict[str, Any]] = {
             ("offers", "출처 수", "count"),
         ],
     },
+    "magnetic-contactor": {
+        "slug": "magnetic-contactor",
+        "name_ko": "전자접촉기(MC·마그네트)",
+        "name_en": "Magnetic contactors (MC)",
+        "category_path": ["전기·배전자재", "전자접촉기(MC)"],
+        "h1": "전자접촉기(마그네트) 단가 비교 — LS일렉트릭 MC·슈나이더 LC1D (2026년 12월)",
+        "question": "전자접촉기(마그네트) 18A·32A·50A 단가는 얼마이고, 어느 제품이 가장 싼가?",
+        "description": (
+            "LS일렉트릭 MC·GMC 시리즈와 슈나이더일렉트릭 TeSys LC1D 등 전자접촉기(MC, 마그네트 스위치)의 "
+            "정격전류(A)·극수(P)·코일전압(V)·보조접점(a/b)·모터 용량(kW)을 정규화해 판매가와 함께 비교한 표. "
+            "가격은 공개 판매 페이지 표시가이며 VAT 포함/별도 여부를 분리 표기한다."
+        ),
+        "keywords": [
+            "전자접촉기 단가", "마그네트 단가", "전자접촉기 32A 가격",
+            "MC-18b 가격", "LC1D18M7 가격", "magnetic contactor price Korea", "MC contactor price",
+        ],
+        "stale_after_days": 7,
+        "answer_kind": "price",
+        "columns": [
+            ("brand", "브랜드", "brand"),
+            ("mpn", "모델", "mpn"),
+            ("spec_summary", "규격", "spec"),
+            ("price", "최저가", "price"),
+            ("offers", "출처 수", "count"),
+        ],
+    },
+    "relay-timer": {
+        "slug": "relay-timer",
+        "name_ko": "릴레이·제어 타이머",
+        "name_en": "Industrial relays, timers and counters",
+        "category_path": ["전기·배전자재", "릴레이·타이머"],
+        "h1": "릴레이·타이머 단가 비교 — 오므론 H3CR·오토닉스 AT8·8핀 릴레이 소켓 (2026년 12월)",
+        "question": "산업용 릴레이(8핀·14핀)와 패널 타이머(오므론 H3Y·오토닉스 AT8) 가격은 얼마인가?",
+        "description": (
+            "오므론 H3Y·H3CR 타이머, 오토닉스 AT8·FS4E 타이머, 오므론 G2R·LY·MY 릴레이와 릴레이 소켓 등 "
+            "산업용 제어 릴레이·타이머의 종류·코일/정격전압(V)·접점정격전류(A)·접점배열(SPDT·DPDT·4a4b)을 정규화해 "
+            "판매가와 함께 비교한 표."
+        ),
+        "keywords": [
+            "릴레이 단가", "타이머 가격", "오므론 H3Y-2 가격", "오토닉스 타이머 단가",
+            "8핀 릴레이 소켓 가격", "릴레이 소켓 가격", "relay timer price Korea",
+        ],
+        "stale_after_days": 7,
+        "answer_kind": "price",
+        "columns": [
+            ("brand", "브랜드", "brand"),
+            ("mpn", "모델", "mpn"),
+            ("spec_summary", "규격", "spec"),
+            ("price", "최저가", "price"),
+            ("offers", "출처 수", "count"),
+        ],
+    },
+    "protective-relay": {
+        "slug": "protective-relay",
+        "name_ko": "보호계전기(EOCR·과부하)",
+        "name_en": "Protective relays (EOCR, thermal overload)",
+        "category_path": ["전기·배전자재", "보호계전기(EOCR)"],
+        "h1": "보호계전기(EOCR·과전류·과부하) 단가 비교 — 슈나이더 EOCR·LS GMP (2026년 12월)",
+        "question": "전자식 과전류계전기(EOCR) 0.5~60A 가격과 과부하계전기 단가는 얼마인가?",
+        "description": (
+            "슈나이더일렉트릭 EOCR·i3MZ 계열 전자식 과전류계전기와 LS일렉트릭 GMP·MT/GTH 열동형 과부하계전기 등 "
+            "보호계전기의 보호 방식(과전류·과부하·모터보호·지락), 정격전류 범위(A), 조작전원(V), 출력접점을 정규화해 "
+            "판매가와 함께 비교한 표."
+        ),
+        "keywords": [
+            "EOCR 가격", "과전류계전기 단가", "과부하계전기 가격", "모터보호계전기 단가",
+            "전자식 과전류계전기 가격", "protective relay price Korea", "EOCR price",
+        ],
+        "stale_after_days": 14,
+        "answer_kind": "price",
+        "columns": [
+            ("brand", "브랜드", "brand"),
+            ("mpn", "모델", "mpn"),
+            ("spec_summary", "규격", "spec"),
+            ("price", "최저가", "price"),
+            ("offers", "출처 수", "count"),
+        ],
+    },
+    "inverter": {
+        "slug": "inverter",
+        "name_ko": "인버터·변압기(전력변환장치)",
+        "name_en": "Inverters and transformers",
+        "category_path": ["전기·배전자재", "인버터·변압기"],
+        "h1": "인버터·변압기 단가 비교 — LS LSLV 인버터·DC/AC 인버터·다운트랜스 (2026년 12월)",
+        "question": "3상 400V 인버터(5.5kW·15kW)와 220V→110V 변압기 단가는 얼마인가?",
+        "description": (
+            "LS일렉트릭 LSLV/SV 인버터, 피앤케이하이테크 DC/AC 인버터, 한일 변압기·트랜스 등 전력변환장치의 "
+            "용량(W/kW)·상수(단상/3상)·입력전압(V)을 정규화해 판매가와 함께 비교한 표."
+        ),
+        "keywords": [
+            "인버터 가격", "LS 인버터 단가", "변압기 가격", "다운트랜스 단가",
+            "DC/AC 인버터 가격", "3상 인버터 5.5kW 가격", "inverter price Korea", "transformer price Korea",
+        ],
+        "stale_after_days": 14,
+        "answer_kind": "price",
+        "columns": [
+            ("brand", "브랜드", "brand"),
+            ("mpn", "모델", "mpn"),
+            ("spec_summary", "규격", "spec"),
+            ("price", "최저가", "price"),
+            ("offers", "출처 수", "count"),
+        ],
+    },
+    "spd": {
+        "slug": "spd",
+        "name_ko": "서지보호기(SPD)",
+        "name_en": "Surge protective devices (SPD)",
+        "category_path": ["전기·배전자재", "서지보호기(SPD)"],
+        "h1": "서지보호기(SPD) 단가 비교 — RJ-45·BNC·2극 단자형 서지 프로텍터 (2026년 12월)",
+        "question": "RJ-45·BNC·2극 단자형 서지보호기(SPD) 가격은 얼마인가?",
+        "description": (
+            "강원전자 NM-SP 시리즈와 이지넷 서지보호기 등 서지보호기(SPD, 써지 프로텍터)의 "
+            "입출력 포트(RJ-45·BNC·단자 블록), 반응속도(ns), 서지내량을 정규화해 판매가와 함께 비교한 표."
+        ),
+        "keywords": [
+            "서지보호기 가격", "SPD 단가", "써지프로텍터 가격", "RJ-45 서지보호기",
+            "BNC 서지보호기", "surge protector price Korea", "SPD price",
+        ],
+        "stale_after_days": 30,
+        "answer_kind": "price",
+        "columns": [
+            ("brand", "브랜드", "brand"),
+            ("mpn", "모델", "mpn"),
+            ("spec_summary", "규격", "spec"),
+            ("price", "최저가", "price"),
+            ("offers", "출처 수", "count"),
+        ],
+    },
     "gov-support": {
         "slug": "gov-support",
         "name_ko": "공공조달·지원사업 공고",

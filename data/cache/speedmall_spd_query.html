@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="ko" data-bs-theme="light" data-topbar-color="brand">
+<head>
+	<meta charset="utf-8" />
+	
+	<title>스피드몰 - 기업 소모품 &amp; 산업용 자재 전문 쇼핑몰(was1)</title>
+	<link rel="shortcut icon" href="/assets/common/img/favicons/favicon.ico">
+	<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<!-- To Dev : 08.07 추가 -->
+	<meta name="description" content="사회적기업 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+	<meta name="keywords" content="사회적기업, 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+
+	<meta property="og:title" content="스피드몰">
+	<meta property="og:description" content="사회적기업 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+	<meta property="og:image" content="https://www.speedmall.co.kr/assets/common/img/favicons/favicon.ico"> <!-- To Dev : speedmall.holdon.dev를 오픈 url로 수정 필요 -->
+	<meta property="og:url" content="https://www.speedmall.co.kr"> <!-- To Dev : speedmall.holdon.dev를 오픈 url로 수정 필요 -->
+
+	<link rel="apple-touch-icon" sizes="180x180" href="/assets/common/img/favicons/apple-touch-icon.png">
+	<link rel="icon" type="image/png" sizes="32x32" href="/assets/common/img/favicons/favicon-32x32.png">
+	<link rel="icon" type="image/png" sizes="16x16" href="/assets/common/img/favicons/favicon-16x16.png">
+	<link rel="mask-icon" href="/assets/common/img/favicons/safari-pinned-tab.svg" color="#f34444">
+	<meta name="msapplication-TileColor" content="#2d89ef">
+	<meta name="theme-color" content="#ffffff">
+
+	
+		<!-- Google tag (gtag.js) -->
+		<script async src="https://www.googletagmanager.com/gtag/js?id=AW-10950264868"></script>
+		<script>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+
+			gtag('config', 'AW-10950264868');
+			gtag('config', 'G-TZ86LL7TKB');
+		</script>
+	
+
+	
+		<link rel="shortcut icon" href="/assets/common/img/favicons/favicon.ico">
+		<link rel="stylesheet" type="text/css" href="/assets/common/css/plugins.min.css">
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/common.min.css?v=20261103"> <!-- 04.01 update -->
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/libs/forms.min.css"> <!-- 03.22 경로변경 -->
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/mall.min.css?v=20261111"> <!-- 04.01 update -->
+		  <!-- 04.18 메인(home) 추가 -->
+		  <!-- 04.18 메인(home) 추가 -->
+		  <!-- 04.26 이벤트 추가 -->
+		  <!-- 05.17 마이페이지 추가 -->
+	
+	
+	
+	<meta charset="UTF-8">
+	
+
+</head>
+
+<body oncontextmenu="return false">
+<div id="wrapper" class="wrapper">
+
+	
+		<header id="header" class="header">
+			<div id="gnb" class="gnb">
+				<div class="container">
+					<div class="logo-area">
+						<a href="/"><h1 class="logo"><span class="blind">스피드몰</span></h1></a>
+						<button type="button" class="btn-go-back" title="뒤로"></button>
+					</div>
+					<div class="search-area">
+						<form class="app-search" method="get" action="/search">
+							<div class="form-field input-group input-button-group">
+								<div class="form-controller form-input-controller">
+									<input type="text" class="form-control form-input" placeholder="어떤 상품을 찾으세요?" title="" name="query"><button type="button" class="btn-clear-text" title="입력 내용 제거"></button>
+								</div>
+								<div class="btn-container">
+									<button type="button" class="btn-icon btn-search" title="검색" data-url="/api/category/list"></button> <!-- To Dev : data-url 모바일용 링크 경로 -->
+								</div>
+							</div>
+						</form>
+						<div class="result-container"> <!-- To Dev : 05.13 검색결과 추가, 실시간 검색 .on toggle -->
+							<!-- 검색 결과 영역 -->
+							<ul class="result-items"></ul>
+							<!-- // 검색 결과 영역 -->
+						</div>
+					</div>
+					<div class="link-area">
+						<ul class="items link-items">
+
+							<li class="item">
+								
+								
+									<a href="/login" class="link" >로그인</a>
+								
+							</li>
+							<!-- <li class="item"><strong><span class="bold">김행복</span>님</strong> <a href="#" class="link">로그아웃</a></li> -->
+							<li class="item"><a href="/support" class="link">고객센터</a></li>
+							<li class="item"><a href="/support/guide" class="link">이용안내</a></li>
+						</ul>
+						<ul class="items icon-items">
+							<li class="item icon-item catalog-item"><a href="javascript:goMyCatalog();" class="link" ><span class="blind">기업카탈로그</span></a></li>
+							<li class="item icon-item heart-item"><a href="/my/interest/product" class="link" ><span class="blind">관심상품</span></a></li>
+							<li class="item icon-item home-item"><a href="/" class="link" ><span class="blind">홈</span></a></li>
+							<li class="item icon-item mypage-item"><a href="/my" class="link" ><span class="blind">마이페이지</span></a></li>
+							<li class="item icon-item cart-item"><a href="/cart" class="link" ><span class="blind">장바구니</span><span class="count">0</span></a></li>
+							<li class="item icon-item delivery-item"><a href="/my/order" class="link"><span class="blind">주문배송조회</span></a></li>
+						</ul>
+					</div>
+
+					<button type="button" class="btn-nav" id="btnNav" title="카테고리" data-json="/api/category/list"></button> <!-- To Dev : data-json 카테고리 파일 경로 -->
+					<div class="nav-container">
+						<div class="nav-wrapper"></div>
+						<ul class="banner-items">
+							
+							<li class="item"><a href="/event/children/lunch" ><div class="banner banner-2"><span>결식우려아동을 위한</span><em>도시락 선물</em><i></i></div></a></li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<div id="lnb" class="lnb">
+				<div class="container">
+					<ul class="items">
+						<li class="item"><a href="/store/best/product" class="link">베스트상품100</a></li>
+						<li class="item"><a href="/store/daily/sale" class="link">이달의 PICK</a></li>
+						<li class="item"><a href="/special/list" class="link">전문관</a></li>
+						<li class="item"><a href="/special/2026081101" class="link">오피스 간식</a></li>
+<!--						<li class="item" th:classappend="${#strings.contains(requestURI, '/send/today') ? 'active' : ''}"><a href="/store/send/today" class="link">오늘발송</a></li>-->
+						<li class="item"><a href="/store/price/floor" class="link">최저가딜</a></li>
+						<li class="item s-item"><a href="/event/list" class="link">이벤트</a></li>
+						<li class="item s-item"><a href="/event/member/benefit" class="link">회원혜택</a></li>
+						<li class="item s-item"><a href="/support/deal/consult" class="link">거래상담</a></li>
+					</ul>
+				</div>
+			</div>
+		</header>
+	
+	
+	<section id="searchListSection" class="section search-list-section">
+
+		<div class="container">
+			<div class="search-text">
+				
+					<em class="keyword">서지보호기</em>에 대한 <em class="count">17</em>개의 검색 결과가 있습니다.
+				
+				
+			</div>
+
+			
+			
+			
+			
+			
+			
+		</div>
+		<div id="productListFilters" class="product-list-filters">
+			<form id="search-form" class="search-area" method="get">
+				<input type="hidden" name="query" value="서지보호기" />
+				<input type="hidden" name="page" value="1" />
+				<input type="hidden" name="exclude" id="exclude" value="" />
+				<input type="hidden" name="sort" value="SELL_CNT" />
+				<input type="hidden" name="brand" />
+
+				
+				<div class="container">
+					<div class="filter-area">
+						<button type="button" class="btn-filter">필터</button>
+					</div>
+					<div class="sort-area submit">
+						<div class="dropdown no-line" data-name="sort">
+							<button class="dropdown-title">인기순</button>
+							<div class="dropdown-content">
+								<div class="dropdown-select">
+									<ul class="dropdown-options sort">
+										<li class="dropdown-item"><a href="#" class="dropdown-option" data-value="RANK">정확도순</a></li>
+										<li class="dropdown-item selected"><a href="#" class="dropdown-option" data-value="SELL_CNT">인기순</a></li>
+										<li class="dropdown-item"><a href="#" class="dropdown-option" data-value="DELIVERY">빠른배송</a></li>
+										<li class="dropdown-item"><a href="#" class="dropdown-option" data-value="LOW_PRICE">낮은가격순</a></li>
+										<li class="dropdown-item"><a href="#" class="dropdown-option" data-value="HIGH_PRICE">높은가격순</a></li>
+									</ul>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				
+
+				<div class="filter-wrapper">
+					<button type="button" class="btn-icon-close" title="닫기"></button>
+
+					<div class="filter-container">
+						<div class="form-field-container">
+							<div class="form-field form-label-field brand-form-field">
+								<label class="form-label">브랜드(3)</label>
+								<div class="form-wrapper">
+									<ul class="items">
+									
+										<li class="item">
+											<label class="form-controller form-check-controller form-checkbox-controller">
+												<input type="checkbox" class="form-control form-checkbox" name="brand" id="brand_1" value="NETmate">
+												<span class="form-label-txt"><span class="name">NETmate</span>(<span class="count">15</span>)</span>
+											</label>
+										</li>
+									
+										<li class="item">
+											<label class="form-controller form-check-controller form-checkbox-controller">
+												<input type="checkbox" class="form-control form-checkbox" name="brand" id="brand_2" value="NEXT">
+												<span class="form-label-txt"><span class="name">NEXT</span>(<span class="count">1</span>)</span>
+											</label>
+										</li>
+									
+										<li class="item">
+											<label class="form-controller form-check-controller form-checkbox-controller">
+												<input type="checkbox" class="form-control form-checkbox" name="brand" id="brand_3" value="심플렉스">
+												<span class="form-label-txt"><span class="name">심플렉스</span>(<span class="count">1</span>)</span>
+											</label>
+										</li>
+									
+									</ul>
+								</div>
+							</div>
+							<div class="form-field-group">
+								<div class="form-field form-label-field range-form-field">
+									<label class="form-label">가격</label>
+									<div class="form-wrapper">
+
+										<div class="form-field">
+											<div class="form-controller form-input-controller">
+												<input type="number" class="form-control form-input" placeholder="0" value="" name="minPrice">
+												<button type="button" class="btn-clear-text" title="입력 내용 제거"></button>
+											</div>
+										</div>
+										<span class="divide"></span>
+										<div class="form-field">
+											<div class="form-controller form-input-controller">
+												<input type="number" class="form-control form-input" placeholder="999,999,999" value="" name="maxPrice">
+												<button type="button" class="btn-clear-text" title="입력 내용 제거"></button>
+											</div>
+										</div>
+
+									</div>
+								</div>
+								<div class="form-field form-label-field research-form-field">
+									<label class="form-label">결과 내 재검색</label>
+									<div class="form-wrapper">
+
+										<div class="form-field">
+											<div class="dropdown" data-name="exclude">
+												<button class="dropdown-title">포함단어</button>
+												<div class="dropdown-content">
+													<div class="dropdown-select">
+														<ul class="dropdown-options exclude">
+															<li class="dropdown-item selected" selected="selected">
+																<a class="dropdown-option" data-value="">포함단어</a>
+															</li>
+															<li class="dropdown-item" value="exclude">
+																<a class="dropdown-option" data-value="exclude">제외단어</a>
+															</li>
+														</ul>
+													</div>
+												</div>
+											</div>
+										</div>
+										<div class="form-field">
+											<div class="form-controller form-input-controller">
+												<input type="text" class="form-control form-input" name="requery" value="" placeholder="결과내 재검색" title="결과내 재검색">
+												<button type="button" class="btn-clear-text" title="입력 내용 제거"></button>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<div class="form-field form-action-field"> <!-- To Dev : 05.14 .keyword-area 부분 수정 -->
+							<button type="button" class="btn btn-reset btn-init">초기화</button> <!-- To Dev : 05.14 .btn-init => .btn-reset 수정 -->
+							<button type="button" class="btn btn-dark subSearch">검색</button>
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+
+		<div class="container">
+
+			
+				<div class="product-list-container">
+<!--				총갯수 : 7-->
+					<ul class="product-items">
+						
+							
+		<li class="product-item -product" data-prd-cd="BXPYF" data-min-cnt="1" data-sold-out="N" data-selling-price="90000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/BXPYF" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/imgs/prd_img/201711/BXPYF-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/BXPYF" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">강원전자(주)(KANGWON ELECTRONICS) NM-SP006PK</span>
+					</div>
+					<div class="options">
+						<span class="txt">입/출력 포트:RJ-45, 반응속도:1ns 이하</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">99,000</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="BXPYM" data-min-cnt="1" data-sold-out="N" data-selling-price="40000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/BXPYM" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/imgs/prd_img/201711/BXPYM-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/BXPYM" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">강원전자(주)(KANGWON ELECTRONICS) NM-SP001P220V</span>
+					</div>
+					<div class="options">
+						<span class="txt">입/출력 포트:2극 터미널 블록, 반응속도:1ns 이하</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">44,000</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="LDAC9" data-min-cnt="1" data-sold-out="N" data-selling-price="51000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/LDAC9" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/file_att/SPEEDMALL/BPM/prd_imgs/202107/10726143008-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/LDAC9" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">강원전자(주)(KANGWON ELECTRONICS) NM-SP006H</span>
+					</div>
+					<div class="options">
+						<span class="txt">67*87*27mm, IEC 61000-4-5 2KA, 6KV,IEC 61000-4-2±15KV, ±8KV</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">56,100</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="LMNCW" data-min-cnt="1" data-sold-out="N" data-selling-price="11000" data-buy-stop="N" data-having-child="Y" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/LMNCW" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/imgs/prd_img/202507/LMNCW-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/LMNCW" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">(주)이지넷유비쿼터스 NEXT-001HDGL~NEXT-1617SP-10G</span>
+					</div>
+					<div class="options">
+						<span class="txt">25*25*65mm, UTP 1페어 데이타 서지보호기, 서지용량:최대4KV~90W, 107*77*70mm, 옥외용 1Gbps POE 90W 서지보호기</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">12,100</em>원~
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						
+						
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						<button type="button" class="btn btn-outline btn-light btn-flex -btn-link-having-child" data-prd-cd="LMNCW">옵션전체보기</button>
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="LDR3V" data-min-cnt="1" data-sold-out="N" data-selling-price="46000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/LDR3V" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/file_att/SPEEDMALL/BPM/prd_imgs/202108/10817095346-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/LDR3V" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">강원전자(주)(KANGWON ELECTRONICS) NM-SP008</span>
+					</div>
+					<div class="options">
+						<span class="txt">58.3*25.4*25.4mm, 서지보호기</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">50,600</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="LKXYN" data-min-cnt="1" data-sold-out="N" data-selling-price="23000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/LKXYN" class="link">
+					<div class="img-container">
+						<img class="img" src="https://img.happynarae.com/file_att/SPEEDMALL/BPM/prd_imgs/202112/11201161305-1.jpg" alt="서지보호기" >
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/LKXYN" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">강원전자(주)(KANGWON ELECTRONICS) NM-SP009</span>
+					</div>
+					<div class="options">
+						<span class="txt">BNC</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">25,300</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+							
+		<li class="product-item -product" data-prd-cd="BYGG2" data-min-cnt="1" data-sold-out="N" data-selling-price="100000" data-buy-stop="N" data-having-child="N" data-sub-product="Y" >
+			
+		<div class="product-container">
+			<div class="product-header">
+				<a href="/product/BYGG2" class="link">
+					<div class="img-container">
+						
+					</div>
+				</a>
+				<div class="badges">
+					
+					
+				</div>
+				<div class="buttons">
+					<!-- To Dev : 03.20 순서 변경, class명 변경 .btn-heart,.btn-catalog -->
+					<button type="button" class="btn-icon btn-heart -btn-add-interest-product-list" title="관심상품추가"></button>
+					<button type="button" class="btn-icon btn-catalog -btn-add-user-catalog-list" title="기업카탈로그 추가요청"></button>
+				</div>
+			</div>
+			<a href="/product/BYGG2" class="link">
+				<div class="product-body">
+					<div class="models">
+						<span class="txt model-type">서지보호기</span>
+						<span class="model-name">존슨콘트롤(주) 2081-9044S(구.2081-9044)</span>
+					</div>
+					<div class="options">
+						<span class="txt">526-995A</span>
+					</div>
+				</div>
+			</a>
+			<div class="product-footer">
+				<div class="prices no-discount"> <!-- 할인금액이 없을 경우 .no-discount -->
+					<!-- 기본 -->
+					<div class="price">
+						<em class="money">110,000</em>원
+					</div>
+					<!-- 할인금액이 있을 경우 -->
+					
+					<!-- 상품금액이 없을 경우 -->
+					
+					
+				</div>
+
+				<div class="badges">
+				    
+		<div class="badge-area">
+			
+				
+				
+				
+				
+				
+				
+				
+			
+			
+			
+<!--			<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+			
+		</div>
+	
+				</div>
+
+				<div class="btn-flex-container">
+
+					
+						<!-- 기본 -->
+						<button type="button" class="btn btn-outline btn-flex -btn-add-cart">장바구니</button>
+						<button type="button" class="btn btn-dark btn-flex -btn-pay">구매하기</button>
+
+						<!-- 옵션전체보기만 있을 경우 -->
+						
+					
+
+					
+				</div>
+			</div>
+		</div>
+	
+		</li>
+	
+						
+					</ul>
+				</div>
+			
+
+			
+
+			
+		<nav class="pagination" style="display:none">
+			<ul class="page-items">
+				<li class="page-item arrow-item first"><a href="javascript:;" class="page-link" data-page="1"><span class="blind">처음</span></a></li>
+				<li class="page-item arrow-item prev">
+					<a class="page-link" href="javascript: void(0);" data-page="1">
+						<span class="blind">이전</span>
+					</a>
+				</li>
+				
+					<li class="page-item active">
+						<a href="javascript:;" class="page-link" data-page="1">1</a>
+					</li>
+				
+				<li class="page-item arrow-item next">
+					<a href="javascript: void(0);" class="page-link" data-page="1">
+						<span class="blind">다음</span>
+					</a>
+				</li>
+				<li class="page-item arrow-item end"><a href="javascript:;" class="page-link" data-page="1"><span class="blind">끝</span></a></li>
+			</ul>
+		</nav>
+	
+
+		</div>
+	</section>
+
+
+	
+		<aside id="aside" class="aside">
+			<div class="recent-container">
+				<h4 class="recent-title">최근 본 상품 (<span class="count">0</span>)</h4>
+				<ul class="recent-items">
+					
+				</ul>
+			</div>
+
+			<div class="btn-recent" style="display:none;">
+				<div class="img-container">
+					
+				</div>
+				<span class="count">0</span>
+			</div>
+
+			<button type="button" class="btn-top" title="맨위로"></button>
+		</aside>
+
+	
+	
+		<footer id="footer" class="footer">
+			<div class="container">
+				<ul class="link-items m-items">
+					<li class="link-item"><a href="https://www.happynarae.com" class="link -out-link" target="_blank">회사소개</a></li>
+					<li class="link-item"><a href="/support/introduce" class="link">스피드몰 소개</a></li>
+					<li class="link-item"><a href="/support" class="link">고객센터</a></li>
+					<li class="link-item">
+						
+						
+							<a href="/login" class="link" >로그인</a>
+						
+					</li>
+				</ul>
+				<div class="info-content">
+					<ul class="link-items">
+						<li class="link-item"><a href="https://www.happynarae.com" class="link -out-link" target="_blank">회사소개</a></li>
+						<li class="link-item"><a href="/support/introduce" class="link">스피드몰 소개</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link -pop-link" data-url="/support/terms/agree">이용약관</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link light-link -pop-link" data-url="/support/term/personal">개인정보처리방침</a></li>
+						<li class="link-item"><a href="/user-rights" class="link">정보주체 권리보장</a></li>
+						<li class="link-item m-item"><a href="javascript:openPartnerShip();" class="link">제휴/입점</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link -pop-link" data-url="/support/email/reject">이메일주소수집거부</a></li>
+					</ul>
+					<div class="info-area">
+						<div class="info-title">행복나래(주) <span>사업자 정보</span></div>
+						<div class="info-container">
+							<div class="info-wrapper">
+								<div class="info-items">
+									<div class="info-item title-item">
+										<span class="info-d">행복나래(주)</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">대표이사</em>
+										<span class="info-d">박재한</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">사업자등록번호</em>
+										<span class="info-d">114-86-00579</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">통신판매업신고</em>
+										<span class="info-d">2017-서울중구-0619호</span>
+									</div>
+									<div class="info-item">
+										<a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1148600579" class="link line-link light-link -out-link">사업자정보확인</a>
+									</div>
+								</div>
+								<div class="info-items addr-items">
+									<div class="info-item addr-item">
+										<em class="info-h">본사<span>주소</span></em>
+										<span class="info-d">서울특별시 중구 서소문로 <span class="br">89-31(순화동2-6)</span></span>
+									</div>
+									<div class="info-item center-item">
+										<em class="info-h">물류센터<span>주소</span></em>
+										<span class="info-d">경기도 용인시 처인구 모현읍 <span class="br">자작나무로 3 (죽전물류센터 지하 2층)</span></span>
+									</div>
+								</div>
+							</div>
+							<div class="info-items contact-items">
+								<div class="info-item tel-item">
+									<em class="info-h">대표전화</em>
+									<span class="info-d">1644-5644</span>
+								</div>
+								<div class="info-item fax-item">
+									<em class="info-h">FAX</em>
+									<span class="info-d">02-6280-5644</span>
+								</div>
+								<div class="info-item email-item">
+									<em class="info-h">E-mail</em>
+									<span class="info-d"><a href="mailto:speedmall@happynarae.co.kr" class="link">speedmall@happynarae.co.kr</a></span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="etc-content">
+					<ul class="link-items img-items">
+						<li class="link-item"><a href="javascript:void(0);" onclick="window.open('https://mark.inicis.com/mark/escrow_popup.php?mid=IESspeed00', 'escrowPopup', 'width=600,height=610');" class="link"><img src="/assets/mall/img/inipay1.png" alt="ESCROW INIPAY"></a></li>
+						<li class="link-item"><a href="javascript:void(0);" onclick="window.open('https://mark.inicis.com/mark/popup_v1.php?mid=speedmall4', 'inipayPopup', 'width=600,height=568');" class="link"><img src="/assets/mall/img/inipay2.png" alt="INIPAY"></a>
+						</li>
+						<li class="link-item norton-item"><img src="/assets/mall/img/norton.png" alt="NORTON SECURED"></li>
+					</ul>
+					<ul class="link-items btn-items">
+						<li class="link-item"><a href="https://113366.com/happynarae" class="link -out-link" target="_blank">원격지원요청</a></li>
+						<li class="link-item"><a href="javascript:;" class="link -pop-link" data-url="/support/app/download">스피드몰앱 설치</a></li>
+					</ul>
+				</div>
+				<div class="copyright">
+					COPYRIGHT &copy; 2024 HAPPYNARAE. ALL RIGHTS RESERVED.
+				</div>
+			</div>
+		</footer>
+	
+</div>
+
+<script src="/assets/common/js/plugins.min.js"></script>
+<script src="/assets/mall/js/ui-libs.min.js?ver=260513"></script>
+
+
+
+
+	<script type="module">
+		import ProductListControl from '/assets/core/js/control/product-list-control.js';
+		import ProductControl	from '/assets/core/js/control/product-control.js';
+		import CartControl from '/assets/core/js/control/cart-control.js?v=20261103';
+
+		$('section .breadcrumb .dropdown').dropdown();
+		$('.category-container .dropdown').dropdown();
+
+        let me = this;
+        let sortType = $('input[name="sort"]').val();
+        let activeIndex = 0;
+        if(sortType === 'RANK'){
+            activeIndex = 0;
+        } else if(sortType === 'SELL_CNT'){
+            activeIndex = 1;
+        } else if(sortType === 'DELIVERY'){
+            activeIndex = 2;
+        } else if(sortType === 'LOW_PRICE'){
+            activeIndex = 3;
+        } else if(sortType === 'HIGH_PRICE'){
+            activeIndex = 4;
+        }
+
+        $(".sort-area.submit").find(".dropdown").dropdown({
+            index : activeIndex,
+            onChange: function(obj) {
+                $('input[name="sort"]').val(obj.value)
+                $('#search-form').submit();
+            }
+        });
+
+		$('.dropdown[data-name="exclude"]').dropdown({
+			onChange: function(obj) {
+				$('#exclude').val(obj.value);
+			}
+		});
+
+		// toggle : 필터 버튼
+		const _body = $("body"),
+			_productListFilters = $("#productListFilters"),
+			_productListFilterContainer = _productListFilters.find(".filter-container"),
+			_btnProductListFilter = _productListFilters.find(".btn-filter"),
+			_btnCloseProductListFilter = _productListFilters.find(".btn-icon-close"),
+			autoCloseFiltersAction = () => {
+				_body.on("click", function(e) {
+					if(e.target.classList.contains("btn-filter") || e.target.closest(".filter-wrapper")) return;
+					_body.removeClass("filters-on");
+				});
+			};
+
+		let closeTimer;
+
+		_btnProductListFilter.add(_btnCloseProductListFilter).on("click", function() {
+			_productListFilterContainer.scrollTop(0);
+			_productListFilterContainer.find(".brand-form-field").find(".form-wrapper").scrollTop(0);
+
+			if (_body.hasClass("filters-on")) {
+				_body.removeClass("filters-on");
+			} else {
+				_body.addClass("filters-on");
+
+				if ($.isMobileScreen()) {
+					clearTimeout(closeTimer);
+					closeTimer = setTimeout(autoCloseFiltersAction, 400);
+				} else {
+					autoCloseFiltersAction();
+				}
+			}
+		});
+
+		// sticky : 필터 영역
+		// new Waypoint.Sticky({
+		// 	element: _productListFilters
+		// });
+
+		$('.product-item .img-container img').each(function (){
+			let img = $(this);
+			let src = img.attr('src');
+
+			// 새로운 Image 객체를 생성하여 이미지 로드를 테스트
+			let productImg = new Image();
+			productImg.src = src;
+
+			// 이미지 로드 오류가 발생한 경우
+			productImg.onerror = function() {
+				// img 요소를 제거
+				img.remove();
+			};
+
+		})
+
+
+		// 검색결과 체크 해제시 같은 브랜드 체크박스도 체크 해제
+		document.addEventListener("DOMContentLoaded", function() {
+			const checkboxes = document.querySelectorAll('input[type="checkbox"][name="brand"]');
+
+			checkboxes.forEach(checkbox => {
+				checkbox.addEventListener('change', function() {
+					if (!this.checked) {
+						checkboxes.forEach(cb => {
+							if (cb.value === this.value) {
+								cb.checked = false;
+							}
+						});
+					}
+				});
+			});
+		});
+
+		// 가격 필터 정수 입력 제한
+		$('input[name="minPrice"], input[name="maxPrice"]').on('input', function() {
+			this.value = this.value.replace(/[^0-9]/g, '');
+		});
+
+		new ProductListControl('.wrapper');
+
+	</script>
+	<!-- Start Script for IFDO ( 내부검색 분석 )
+	<script type='text/javascript'>
+		var _NB_kwd = '서지보호기'; /* 내부검색어*/
+		var _NB_AMT = '7'; /* 내부검색 결과수 */
+	</script>-->
+	<!-- End Script for IFDO -->
+
+<script>
+	function goMyCatalog() {
+		axios.get('/api/product/interest/isEnpriCdUseCatalog')
+			.then(function (response) {
+				if ( !response.data.login) {
+					alert('로그인이 필요한 서비스입니다.');
+					location.href = '/login'
+					return;
+				} else if(!response.data.enpriCd){
+					alert('기업카탈로그를 사용하는 기업회원 전용 서비스 입니다.');
+					return;
+				} else if(response.data.enpriCd){
+					location.href = '/my/catalog'
+				}
+			})
+			.catch(function (error) {
+				console.log('Error:', error);
+				let errorMsg = error.response.data.message +'\n\n 불편을 드려 죄송합니다. 고객센터로 문의바랍니다.';
+				alert(errorMsg);
+			});
+	}
+
+	// 조회기간 날짜를 직접 입력한 경우 형식(yyyy.MM.dd)과 실제 날짜 여부 검증
+	// (예: 0901, 20250631 입력 시 서버에서 LocalDate 변환 오류 발생)
+	$(document).on('submit', 'form', function(ev) {
+		let $invalid = $(this).find('input.from-date, input.to-date').filter(function() {
+			let val = (this.value || '').trim();
+			if (val === '') return false;
+			let m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(val);
+			if (!m) return true;
+			let date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+			return date.getFullYear() !== Number(m[1]) || date.getMonth() !== Number(m[2]) - 1 || date.getDate() !== Number(m[3]);
+		}).first();
+
+		if ($invalid.length) {
+			ev.preventDefault();
+			ev.stopImmediatePropagation();
+			alert('날짜를 올바르게 입력해 주세요.\n(예: 2026.09.01)');
+			$invalid.focus();
+		}
+	});
+
+	$('a.-pop-link').on('click', function() {
+		$.popups({
+			url: $(this).data('url')
+		}).open();
+	});
+
+	$('a.-open-link').on('click', function() {
+		let link = $(this).data();
+
+		window.open(link.url, '_blank', link.options);
+	});
+
+	$('a.-out-link').on('click', function(event) {
+		event.preventDefault();
+		let link = $(this).attr('href');
+		const currentDomain = window.location.origin;
+		if (!/^https?:\/\//i.test(link)) {
+			link = currentDomain + link;
+		}
+
+		let device = 'PC';
+		const userAgent = navigator.userAgent.toLowerCase();
+
+		if(userAgent.includes('speedmallapp-a')) {
+			device = 'AOS';
+		} else if(userAgent.includes('speedmallapp-i')) {
+			device = 'IOS';
+		} else if(/android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent)) {
+			device = 'MO';
+		}
+
+		let obj = {};
+		let jsonString = '';
+
+		if(device === 'IOS') {
+
+			obj.command = "openLinkOut";
+			obj.url=link;
+
+			jsonString = JSON.stringify(obj);
+			webkit.messageHandlers.callbackHandler.postMessage(jsonString);
+
+		} else if(device === 'AOS') {
+			obj.command = "openLinkOut";
+			obj.url=link;
+
+			jsonString = JSON.stringify(obj);
+			android.postMessage(jsonString);
+		} else {
+			window.open(link, '_blank');
+		}
+
+	});
+
+	function openPartnerShip() {
+		let popup = $.popups({
+			url: '/support/partnership'
+			, buttons: {
+				"닫기": function() {
+					popup.close();
+				},
+
+				"확인": function(ev) {
+					ev.preventDefault();
+					let el = '#partnershipForm'
+					let errorMsg = ''
+					let inputValid = true;
+
+					$(el).find('input[required], textarea[required]').each(function(){
+						let val = $(this).val();
+						if(val === '') {
+							inputValid = false;
+							let name= $(this).attr('name');
+							if(name.indexOf('mcomNum')>-1){
+								errorMsg = $('#mcomNum-form-msg').text();
+							}else {
+								errorMsg = $('#'+name+'-form-msg').text();
+							}
+
+							return false;
+						}
+					})
+
+					if(!inputValid) {
+						alert(errorMsg)
+						return ;
+					}
+
+					let regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/;
+					if(!regex.test(($(el).find("input[name='email']").val()))) {
+						alert('이메일 형식으로 입력해 주세요.')
+						return ;
+					}
+
+                    // 휴대폰 번호 검증 (010-1234-5678 형식)
+                    let m1 = $('#popupFO_MA_15 input[name="mcomNum1"]').val();
+                    let m2 = $('#popupFO_MA_15 input[name="mcomNum2"]').val();
+                    let m3 = $('#popupFO_MA_15 input[name="mcomNum3"]').val();
+                    let mobile = m1 + m2 + m3;
+                    let mobileRegex = /^(01[016789])\d{7,8}$/;  // 010,011,016,017,018,019 + 7~8자리
+                    if(!mobileRegex.test(mobile)) {
+                        alert('휴대폰 번호 형식이 올바르지 않습니다.');
+                        return;
+                    }
+
+					let agree = $('input[name=agree]').prop('checked');
+					if(!agree) {
+						alert("개인정보수집·이용에 동의에 체크해주세요.")
+						return false;
+					}
+
+					let formData = new FormData($(el)[0]);
+
+                    axios.post('/api/customer/validate/captchaOnly', formData)
+                        .then(function(res) {
+
+                            // Captcha가 성공적으로 검증된 경우
+                            $('body').addClass('loading');
+
+                            axios.post('/api/support/inquiry', formData)
+                                .then(function (response) {
+                                    console.log('Response:', response.data);
+                                    if(response.data.success) {
+                                        alert("문의사항이 접수되었습니다.");
+                                        // location.href = '/support'
+                                        popup.close();
+                                    } else {
+                                        alert(res.data.message);
+                                    }
+                                })
+                                .catch(function (error) {
+                                    console.log('Error:', error);
+                                    let errorMsg = error.response.data.message +'\n\n 불편을 드려 죄송합니다. 고객센터로 문의바랍니다.'
+                                    alert(errorMsg)
+                                })
+                                .finally(()=>{
+                                    $('body').removeClass('loading');
+                                });
+                            })
+                        .catch(function (error) {
+                            console.log('Error:', error);
+                            alert(error.response.data.message); // Captcha 검증 에러 알림
+                        });
+				}
+			},
+			buttonClass: [                  // buttons에 class 정의시, default: .btn
+				"btn-outline btn-close",
+				"btn-dark btn-ok"
+			]
+		}).open();
+	}
+</script>
+
+<script type="module">
+	import SearchControl from '/assets/core/js/control/search-control.js?v=20260220';
+	const searchAreas = document.querySelectorAll('.search-area');
+	searchAreas.forEach(area => {
+		new SearchControl(area);
+	});
+</script>
+
+<!-- Start Script for IFDO ( 회원분석 )
+<script type='text/javascript' sec:authorize="hasAnyRole('CUSTOMER', 'NO_MEMBER')">
+	var _NB_ID = 'no_login';
+	var _NB_EMAIL = '';
+	var _NB_AG = 0;
+	var _NB_GD = '';
+	var _NB_UDF = {'udf07':'후결제','udf08':'기업회원'};
+</script>-->
+<!-- End Script for IFDO -->
+
+<!-- Start Script for IFDO
+<script type='text/javascript'>
+	var _NB_gs = 'wlog.ifdo.co.kr';
+	var _NB_MKTCD = 'NJA4220253267';
+	var _NB_APPVER=''; /* 하이브리드 앱 버전 */
+	(function(a,b,c,d,e){var f;f=b.createElement(c),g=b.getElementsByTagName(c)[0];f.async=1;f.src=d;
+		f.setAttribute('charset','utf-8');
+		g.parentNode.insertBefore(f,g)})(window,document,'script','//script.ifdo.co.kr/jfullscript.js');
+</script>-->
+<!-- End Script for IFDO -->
+<script type="text/javascript" src="//wcs.pstatic.net/wcslog.js"></script>
+<script type="text/javascript">
+	if (!wcs_add) var wcs_add = {};
+	wcs_add["wa"] = "1cde9aabbe1fb60";
+	if(window.wcs) {
+		wcs_do();
+	}
+</script>
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5HVMVKZ"
+				  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+</body>
+</html>

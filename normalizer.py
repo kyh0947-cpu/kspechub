@@ -16,6 +16,7 @@ raw record(수집기가 만든 평면 dict) → 3계층 Item(schema.Item).
 
 from __future__ import annotations
 
+import hashlib
 import re
 import statistics
 from datetime import datetime, timedelta, timezone
@@ -57,6 +58,48 @@ BRAND_SLUGS: dict[str, str] = {
     "카이스전자": "kis",
     "기업마당": "bizinfo",
     "K-Startup": "kstartup",
+    # 2026-12-25 카테고리 확장(전자접촉기·릴레이·보호계전기·인버터·SPD)에서 추가된 브랜드
+    "슈나이더일렉트릭": "schneider",
+    "상도일렉트릭": "sangdo",
+    "HD현대일렉트릭": "hd-hyundai",
+    "미쓰비시전기": "mitsubishi",
+    "우앤이": "woonyi",
+    "오므론": "omron",
+    "오토닉스": "autonics",
+    "한영넉스": "hanyoung",
+    "건흥전기": "konio",
+    "한국자동제어": "kacon",
+    "한승계기": "hanseung",
+    "신성계전": "sinseong",
+    "삼영전기": "samyoung",
+    "강원전자": "kangwon",
+    "존슨콘트롤": "johnson",
+    "라이트컴": "lightcom",
+    "피앤케이하이테크": "pnk",
+    "이지넷": "eznet",
+    "로더스": "loders",
+    "오리엔트전자": "orient",
+    "프라임디렉트": "primedirect",
+    "태영전자": "taeyoung",
+    "플루크": "fluke",
+    "단포스": "danfoss",
+    "하니웰": "honeywell",
+    "레그랑": "legrand",
+    "한일파워테크": "hanilpower",
+    "한일트랜스": "haniltrance",
+    "한일변압기": "haniltrans",
+    "서준전기": "seojun",
+    "씨에스": "cs",
+    "에스엔": "sn",
+    "금성전기": "geumseong",
+    "코시": "kosi",
+    "엘케이랩코리아": "lklab",
+    "삼우전기": "samwoo",
+    "액트온": "act",
+    "액트온(삼원ACT)": "act",
+    "바이드뮬러": "wiedmuller",
+    "HM DIGITAL": "hmdigital",
+    "BLUETEC": "bluetec",
 }
 
 CATEGORY_SHORT = {
@@ -65,8 +108,18 @@ CATEGORY_SHORT = {
     "distribution-panel": "panel",
     "smps": "smps",
     "terminal-block": "terminal",
+    "magnetic-contactor": "contactor",
+    "relay-timer": "relay",
+    "protective-relay": "prelay",
+    "inverter": "inverter",
+    "spd": "spd",
     "gov-support": "notice",
 }
+
+# 신규 카테고리(릴레이·보호계전기·인버터·SPD): 공급처 상품코드(supplier_code)로 그룹을 묶어
+# 같은 모델명의 다른 옵션(타임레인지·전류범위 등)이 잘못 합쳐지지 않게 한다.
+# 전자접촉기는 같은 모델·정격·코일전압·보조접점 조합을 하나의 품목으로 묶는다(공급처 교차 비교).
+CODE_GROUPED_CATEGORIES = ("relay-timer", "protective-relay", "inverter", "spd")
 
 VAT_RATE = 1.1
 
@@ -145,14 +198,17 @@ def parse_breaker_specs(title: str, extra: dict[str, Any] | None = None) -> dict
 
     rated = extra.get("rated_current_a") or first(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])") or first(r"(\d+(?:\.\d+)?)\s*암페어")
     breaking = extra.get("breaking_capacity_ka") or first(r"(\d+(?:\.\d+)?)\s*kA")
-    poles = extra.get("poles") or first(r"(\d+)\s*P(?![A-Za-z])") or first(r"(\d+)\s*극")
+    poles = extra.get("poles") or first(r"(?<![A-Za-z0-9-])(\d+)\s*P(?![A-Za-z])") or first(r"(\d+)\s*극")
     frame = extra.get("frame_af") or first(r"(\d+)\s*AF(?!\w)")
     voltage = extra.get("voltage_v") or first(r"(\d+)\s*V(?!\w)")
+    sensitivity = extra.get("sensitivity_ma") or first(r"(\d+)\s*mA")
     # "2P2E" 표기에서 극수 보완
     if poles is None:
         m = re.search(r"(\d+)\s*P\s*\d*\s*E", t, flags=re.IGNORECASE)
         if m:
             poles = to_number(m.group(1))
+    if poles is not None and poles not in (1, 2, 3, 4):
+        poles = None  # 모델명 안의 숫자(예: JEB-52P)를 극수로 잘못 읽은 경우 제거
 
     attrs: dict[str, Any] = {}
     if kind:
@@ -168,6 +224,8 @@ def parse_breaker_specs(title: str, extra: dict[str, Any] | None = None) -> dict
         attrs["frame_af"] = _clean_num(frame)
     if voltage is not None:
         attrs["voltage_v"] = _clean_num(voltage)
+    if sensitivity is not None:
+        attrs["sensitivity_ma"] = _clean_num(sensitivity)
     return attrs
 
 
@@ -280,6 +338,183 @@ def parse_terminal_specs(title: str, extra: dict[str, Any] | None = None) -> dic
     return attrs
 
 
+def _num(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    return to_number(str(value))
+
+
+def parse_contactor_specs(title: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """전자접촉기(MC) 규격: 정격전류(A)·극수(P)·코일전압(V)·보조접점·모터 용량(kW)·프레임(AF)."""
+    extra = extra or {}
+    t = title
+    rated = extra.get("rated_current_a")
+    if rated is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", t)
+        rated = to_number(m.group(1)) if m else None
+    poles = extra.get("poles")
+    if poles is None:
+        m = re.search(r"(?<![A-Za-z0-9-])(\d+)\s*(?:P(?![A-Za-z])|극|Pole)", t)
+        poles = to_number(m.group(1)) if m else None
+    if poles is not None and poles not in (1, 2, 3, 4):
+        poles = None
+    coil = extra.get("coil_voltage_v")
+    if coil is None:
+        m = re.search(r"(?:AC|DC)\s*(\d+(?:~\d+)?)\s*V", t)
+        if m:
+            coil = to_number(m.group(1).split("~")[0])
+    aux = extra.get("auxiliary")
+    if not aux:
+        m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", t)
+        if m:
+            aux = f"{m.group(1)}a{m.group(2)}b"
+    power_kw = extra.get("power_kw")
+    if power_kw is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*kW", t)
+        power_kw = to_number(m.group(1)) if m else None
+    frame = extra.get("frame_af")
+    if frame is None:
+        m = re.search(r"(\d+)\s*AF", t)
+        frame = to_number(m.group(1)) if m else None
+
+    attrs: dict[str, Any] = {}
+    for key, val in (("rated_current_a", rated), ("poles", poles), ("coil_voltage_v", coil),
+                     ("power_kw", power_kw), ("frame_af", frame)):
+        if val is not None:
+            attrs[key] = _clean_num(val)
+    if aux:
+        attrs["auxiliary_contacts"] = aux
+    if extra.get("contactor_series"):
+        attrs["series"] = extra["contactor_series"]
+    return attrs
+
+
+def parse_relay_timer_specs(title: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """릴레이·타이머 규격: 종류(kind_ko)·전압(V)·접점정격전류(A)·접점배열·핀수."""
+    extra = extra or {}
+    t = title
+    attrs: dict[str, Any] = {}
+    if extra.get("kind_ko"):
+        attrs["kind_ko"] = extra["kind_ko"]
+    voltage = extra.get("voltage_v")
+    if voltage is None:
+        m = re.search(r"(?:AC|DC)\s*(\d+)\s*V", t) or re.search(r"(\d+)\s*V(?:AC|DC)?", t)
+        voltage = to_number(m.group(1)) if m else None
+    if voltage is not None:
+        attrs["voltage_v"] = _clean_num(voltage)
+    if extra.get("voltage_range"):
+        attrs["voltage_range"] = str(extra["voltage_range"])
+    rated = extra.get("rated_current_a")
+    if rated is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", t)
+        rated = to_number(m.group(1)) if m else None
+    if rated is not None:
+        attrs["rated_current_a"] = _clean_num(rated)
+    contact = extra.get("contact_form")
+    if not contact:
+        m = re.search(r"\b(SPDT|DPDT|3PDT|4PDT|SPST|DPST|4PST|1-SPDT)\b", t, flags=re.IGNORECASE)
+        if m:
+            contact = m.group(1).upper()
+        else:
+            m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", t)
+            contact = f"{m.group(1)}a{m.group(2)}b" if m else None
+    if contact:
+        attrs["contact_form"] = contact
+    pins = extra.get("pins")
+    if pins is None:
+        m = re.search(r"(\d+)\s*(?:핀|PIN|pin)", t)
+        pins = to_number(m.group(1)) if m else None
+    if pins is not None:
+        attrs["pins"] = _clean_num(pins)
+    return attrs
+
+
+def parse_prelay_specs(title: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """보호계전기 규격: 보호 종류·정격전류 범위(A)·조작전원(V)·출력접점."""
+    extra = extra or {}
+    t = title
+    attrs: dict[str, Any] = {}
+    if extra.get("relay_type"):
+        attrs["relay_type"] = extra["relay_type"]
+    rng = extra.get("current_range")
+    if not rng:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*[~\-]\s*(\d+(?:\.\d+)?)\s*A", t)
+        if m:
+            rng = f"{m.group(1)}~{m.group(2)}A"
+        else:
+            m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", t)
+            rng = f"{m.group(1)}A" if m else None
+    if rng:
+        attrs["current_range"] = rng
+    volt = extra.get("control_voltage")
+    if not volt:
+        m = re.search(r"(?:AC|DC)?\s*\d+(?:\.\d+)?(?:\s*[~/~\-]\s*\d+(?:\.\d+)?)?\s*V(?:\s*(?:AC|DC))?", t)
+        if m:
+            volt = m.group(0).strip()
+    if volt:
+        attrs["control_voltage"] = volt
+    contact = extra.get("output_contact")
+    if not contact:
+        m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", t)
+        contact = f"{m.group(1)}a{m.group(2)}b" if m else None
+    if contact:
+        attrs["output_contact"] = contact
+    return attrs
+
+
+def parse_inverter_specs(title: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """인버터·변압기 규격: 용량(W)·상수·입력전압(V)·장치 종류."""
+    extra = extra or {}
+    t = title
+    attrs: dict[str, Any] = {}
+    if extra.get("device_type"):
+        attrs["device_type"] = extra["device_type"]
+    power_w = extra.get("power_w")
+    if power_w is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*(kW|W)(?![A-Za-z])", t)
+        if m:
+            power_w = to_number(m.group(1)) * (1000 if m.group(2).lower() == "kw" else 1)
+    if power_w is not None:
+        attrs["power_w"] = _clean_num(power_w)
+    phase = extra.get("phase")
+    if not phase:
+        m = re.search(r"(\d)\s*상", t)
+        phase = f"{m.group(1)}상" if m else None
+    if phase:
+        attrs["phase"] = phase
+    vin = extra.get("input_voltage_v")
+    if vin is None:
+        m = re.search(r"입력전압\s*[:：]?\s*(?:AC|DC)?\s*(\d+(?:~\d+)?)\s*V", t) or re.search(r"(?:AC|DC)\s*(\d+)\s*V", t)
+        vin = to_number(m.group(1).split("~")[0]) if m else None
+    if vin is not None:
+        attrs["input_voltage_v"] = _clean_num(vin)
+    if extra.get("secondary_voltage_v") is not None:
+        attrs["secondary_voltage_v"] = _clean_num(extra["secondary_voltage_v"])
+    return attrs
+
+
+def parse_spd_specs(title: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """서지보호기(SPD) 규격: 입출력 포트/인터페이스·반응속도(ns)·서지내량."""
+    extra = extra or {}
+    t = title
+    attrs: dict[str, Any] = {}
+    if extra.get("interface"):
+        attrs["interface"] = extra["interface"]
+    resp = extra.get("response_time_ns")
+    if resp is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*ns", t, flags=re.IGNORECASE)
+        resp = to_number(m.group(1)) if m else None
+    if resp is not None:
+        attrs["response_time_ns"] = _clean_num(resp)
+    if extra.get("ports"):
+        attrs["ports"] = extra["ports"]
+    if extra.get("surge_note"):
+        attrs["surge_note"] = extra["surge_note"]
+    return attrs
+
+
 # 단위 표기(비교 속성 → 단위 기호)
 ATTRIBUTE_UNITS: dict[str, str] = {
     "rated_current_a": "A",
@@ -287,6 +522,14 @@ ATTRIBUTE_UNITS: dict[str, str] = {
     "poles": "P",
     "frame_af": "AF",
     "voltage_v": "V",
+    "sensitivity_ma": "mA",
+    "coil_voltage_v": "V",
+    "power_kw": "kW",
+    "power_w": "W",
+    "input_voltage_v": "V",
+    "secondary_voltage_v": "V",
+    "response_time_ns": "ns",
+    "pins": "pin",
     "conductor_area_sqmm": "mm²",
     "cores": "C",
     "length_m": "m",
@@ -312,6 +555,7 @@ def spec_summary(category: str, attrs: dict[str, Any]) -> str:
             f'{attrs["rated_current_a"]}A' if "rated_current_a" in attrs else "",
             f'{attrs["breaking_capacity_ka"]}kA' if "breaking_capacity_ka" in attrs else "",
             f'{attrs["poles"]}P' if "poles" in attrs else "",
+            f'{attrs["sensitivity_ma"]}mA' if "sensitivity_ma" in attrs else "",
             f'({attrs["frame_af"]}AF)' if "frame_af" in attrs else "",
         ] if p)
         return spec or "규격 미상"
@@ -350,6 +594,56 @@ def spec_summary(category: str, attrs: dict[str, Any]) -> str:
             f'({attrs["bolt_size"]})' if attrs.get("bolt_size") else "",
         ] if p)
         return spec or "규격 미상"
+    if category == "magnetic-contactor":
+        spec = " ".join(p for p in [
+            "전자접촉기",
+            f'{attrs["rated_current_a"]}A' if "rated_current_a" in attrs else "",
+            f'{attrs["poles"]}P' if "poles" in attrs else "",
+            f'코일 {attrs["coil_voltage_v"]}V' if "coil_voltage_v" in attrs else "",
+            str(attrs.get("auxiliary_contacts") or ""),
+            f'{attrs["power_kw"]}kW' if "power_kw" in attrs else "",
+            f'({attrs["frame_af"]}AF)' if "frame_af" in attrs else "",
+        ] if p)
+        return spec
+    if category == "relay-timer":
+        spec = " ".join(p for p in [
+            attrs.get("kind_ko", "릴레이·타이머"),
+            str(attrs.get("voltage_range") or ""),
+            f'{attrs["voltage_v"]}V' if "voltage_v" in attrs and not attrs.get("voltage_range") else "",
+            f'{attrs["rated_current_a"]}A' if "rated_current_a" in attrs else "",
+            str(attrs.get("contact_form") or ""),
+            f'{attrs["pins"]}pin' if "pins" in attrs else "",
+        ] if p)
+        return spec
+    if category == "protective-relay":
+        spec = " ".join(p for p in [
+            attrs.get("relay_type", "보호계전기"),
+            str(attrs.get("current_range") or ""),
+            str(attrs.get("control_voltage") or ""),
+            str(attrs.get("output_contact") or ""),
+        ] if p)
+        return spec
+    if category == "inverter":
+        pw = attrs.get("power_w")
+        if isinstance(pw, (int, float)):
+            power_txt = f"{pw / 1000:g}kW" if pw >= 1000 else f"{pw:g}W"
+        else:
+            power_txt = ""
+        spec = " ".join(p for p in [
+            attrs.get("device_type", "전력변환장치"),
+            power_txt,
+            str(attrs.get("phase") or ""),
+            f'입력 {attrs["input_voltage_v"]}V' if "input_voltage_v" in attrs else "",
+        ] if p)
+        return spec
+    if category == "spd":
+        spec = " ".join(p for p in [
+            "서지보호기",
+            str(attrs.get("interface") or ""),
+            f'반응 {attrs["response_time_ns"]}ns' if "response_time_ns" in attrs else "",
+            str(attrs.get("surge_note") or ""),
+        ] if p)
+        return spec
     if category == "gov-support":
         parts = [attrs.get("field", ""), attrs.get("ministry", ""), attrs.get("implementing_agency", "")]
         return " / ".join(p for p in parts if p) or "공고"
@@ -383,6 +677,16 @@ def item_group_key(record: dict[str, Any], attrs: dict[str, Any]) -> str:
         return "|".join(["terminal", str(record.get("brand") or ""), mpn.upper()])
     if cat == "gov-support":
         return "|".join(["notice", str(record.get("source_org_key") or record.get("supplier_key") or ""), str(record.get("notice_id") or record.get("mpn") or "")])
+    if cat == "magnetic-contactor":
+        return "|".join([
+            "contactor", str(record.get("brand") or ""), str(record.get("mpn") or "").upper(),
+            str(attrs.get("rated_current_a", "")), str(attrs.get("poles", "")),
+            str(attrs.get("coil_voltage_v", "")), str(attrs.get("auxiliary_contacts", "")),
+        ])
+    if cat in CODE_GROUPED_CATEGORIES:
+        # 공급처 상품코드까지 그룹 키에 넣어 같은 모델명의 다른 옵션(코일전압·타임레인지 등)이 섞이지 않게 한다.
+        code = str(record.get("supplier_code") or record.get("mpn") or record.get("raw_title") or "")
+        return "|".join([cat, str(record.get("brand") or ""), str(record.get("mpn") or ""), code.upper()])
     return "|".join([cat, str(record.get("brand") or ""), str(record.get("mpn") or "")])
 
 
@@ -392,8 +696,10 @@ def canonical_item_id(group_key: str, record: dict[str, Any], attrs: dict[str, A
     if cat == "circuit-breaker":
         brand = brand_slug(record.get("brand"))
         mpn = slugify_ascii(str(record.get("mpn") or "unknown"))
-        suffix = f'{mpn}-{attrs.get("rated_current_a","")}a-{attrs.get("poles","")}p'.lower()
-        return f"kspec:kr:{short}:{brand}-{suffix}"
+        suffix = f'{mpn}-{attrs.get("rated_current_a","")}a'
+        if attrs.get("poles") not in (None, ""):
+            suffix += f'-{attrs.get("poles")}p'
+        return f"kspec:kr:{short}:{brand}-{suffix}".lower()
     if cat == "cable":
         ctype = slugify_ascii(str(attrs.get("cable_type") or "cv"))
         area = str(attrs.get("conductor_area_sqmm", "")).replace(".", "_")
@@ -418,6 +724,25 @@ def canonical_item_id(group_key: str, record: dict[str, Any], attrs: dict[str, A
         org = slugify_ascii(str(record.get("source_org_key") or record.get("supplier_key") or "gov"))
         nid = slugify_ascii(str(record.get("notice_id") or record.get("mpn") or "notice"))
         return f"kspec:kr:{short}:{org}-{nid}"
+    if cat == "magnetic-contactor":
+        brand = brand_slug(record.get("brand"))
+        mpn = slugify_ascii(str(record.get("mpn") or "mc"))
+        bits = [brand, mpn]
+        if attrs.get("rated_current_a") is not None:
+            bits.append(f'{str(attrs["rated_current_a"]).replace(".", "_")}a')
+        if attrs.get("poles") is not None:
+            bits.append(f'{attrs["poles"]}p')
+        if attrs.get("coil_voltage_v") is not None:
+            bits.append(f'c{str(attrs["coil_voltage_v"]).replace(".", "_")}v')
+        if attrs.get("auxiliary_contacts"):
+            bits.append(slugify_ascii(str(attrs["auxiliary_contacts"])))
+        return f"kspec:kr:{short}:" + "-".join(b for b in bits if b)
+    if cat in CODE_GROUPED_CATEGORIES:
+        brand = brand_slug(record.get("brand"))
+        mpn = slugify_ascii(str(record.get("mpn") or "item")) or "item"
+        code = slugify_ascii(str(record.get("supplier_code") or ""))
+        base = f"kspec:kr:{short}:{brand}-{mpn}"
+        return f"{base}-{code}" if code else base
     return f"kspec:kr:{short}:{slugify_ascii(group_key)}"
 
 
@@ -442,6 +767,46 @@ def _name_en(category: str, record: dict[str, Any], attrs: dict[str, Any]) -> st
         return f'Distribution panel {attrs.get("circuits","?")}-circuit ({brand or ""} {mpn or ""})'.strip()
     if category == "terminal-block":
         return f'Terminal block {attrs.get("rated_current_a","?")}A {attrs.get("positions_p","?")}P ({brand or ""} {mpn or ""})'.strip()
+    if category == "magnetic-contactor":
+        bits = ["Magnetic contactor"]
+        if attrs.get("rated_current_a") is not None:
+            bits.append(f'{attrs["rated_current_a"]}A')
+        if attrs.get("poles") is not None:
+            bits.append(f'{attrs["poles"]}P')
+        if attrs.get("coil_voltage_v") is not None:
+            bits.append(f'coil {attrs["coil_voltage_v"]}V')
+        if mpn:
+            bits.append(f'({brand or ""} {mpn})'.strip())
+        return " ".join(bits)
+    if category == "relay-timer":
+        bits = ["Relay/Timer", str(attrs.get("kind_ko") or "")]
+        if attrs.get("voltage_v") is not None:
+            bits.append(f'{attrs["voltage_v"]}V')
+        if attrs.get("rated_current_a") is not None:
+            bits.append(f'{attrs["rated_current_a"]}A')
+        if mpn:
+            bits.append(f'({brand or ""} {mpn})'.strip())
+        return " ".join(b for b in bits if b)
+    if category == "protective-relay":
+        bits = ["Protective relay", str(attrs.get("relay_type") or ""), str(attrs.get("current_range") or "")]
+        if mpn:
+            bits.append(f'({brand or ""} {mpn})'.strip())
+        return " ".join(b for b in bits if b)
+    if category == "inverter":
+        bits = [str(attrs.get("device_type") or "Inverter")]
+        if attrs.get("power_w") is not None:
+            pw = attrs["power_w"]
+            bits.append(f'{pw / 1000:g}kW' if pw >= 1000 else f'{pw:g}W')
+        if attrs.get("phase"):
+            bits.append(str(attrs["phase"]))
+        if mpn:
+            bits.append(f'({brand or ""} {mpn})'.strip())
+        return " ".join(b for b in bits if b)
+    if category == "spd":
+        bits = ["Surge protective device", str(attrs.get("interface") or "")]
+        if mpn:
+            bits.append(f'({brand or ""} {mpn})'.strip())
+        return " ".join(b for b in bits if b)
     return None
 
 
@@ -533,6 +898,16 @@ def _parse_record_specs(rec: dict[str, Any]) -> dict[str, Any]:
         return parse_smps_specs(title, extra)
     if cat == "terminal-block":
         return parse_terminal_specs(title, extra)
+    if cat == "magnetic-contactor":
+        return parse_contactor_specs(title, extra)
+    if cat == "relay-timer":
+        return parse_relay_timer_specs(title, extra)
+    if cat == "protective-relay":
+        return parse_prelay_specs(title, extra)
+    if cat == "inverter":
+        return parse_inverter_specs(title, extra)
+    if cat == "spd":
+        return parse_spd_specs(title, extra)
     if cat == "gov-support":
         return dict(extra)
     return dict(extra)
@@ -551,12 +926,21 @@ def normalize_records(raw_records: list[dict[str, Any]], at: datetime | None = N
         groups.setdefault(key, []).append(rec)
 
     items: list[Item] = []
+    used_ids: set[str] = set()
     for key, recs in groups.items():
         first = recs[0]
         cat = first["category"]
         attrs = parsed_cache[id(first)]
         meta = CATEGORIES[cat]
         item_id = first.get("item_id_override") or canonical_item_id(key, first, attrs)
+        if item_id in used_ids:
+            # 서로 다른 그룹(옵션·차단용량 등)이 같은 정규 ID로 계산된 경우 그룹 키 해시로 구분한다.
+            suffix = hashlib.sha1(key.encode("utf-8")).hexdigest()[:6]
+            cand, n = f"{item_id}-{suffix}", 2
+            while cand in used_ids:
+                cand, n = f"{item_id}-{suffix}-{n}", n + 1
+            item_id = cand
+        used_ids.add(item_id)
 
         brand = first.get("brand")
         mpn = first.get("mpn")
@@ -594,7 +978,18 @@ def normalize_records(raw_records: list[dict[str, Any]], at: datetime | None = N
             "spec_summary_ko": spec_summary(cat, final_attrs) if cat != "gov-support" else _gov_summary(first),
         }
 
-        offers = [_offer_from_record(r) for r in recs if r.get("price_krw") is not None]
+        offers = []
+        seen_offers: set[tuple[Any, ...]] = set()
+        for r in recs:
+            if r.get("price_krw") is None:
+                continue
+            o = _offer_from_record(r)
+            okey = (o.supplier_id, o.price_krw, o.vat_included, o.unit)
+            if okey in seen_offers:
+                # 같은 판매처가 같은 가격으로 상품코드만 달리 올린 중복 오퍼는 한 건으로 집계
+                continue
+            seen_offers.add(okey)
+            offers.append(o)
         price_summary = compute_price_summary(offers)
 
         # provenance

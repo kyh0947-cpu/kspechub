@@ -6,3 +6,9 @@ venv/
 logs/
 *.tar.gz
 .DS_Store
+
+# 사용자 개인 작업 파일(저장소 제외)
+sales_targets_20.md
+sales_targets_20.csv
+sales_targets_*
+.scratch/

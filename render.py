@@ -323,13 +323,14 @@ def build_jsonld_compare(category: str, items: list[Item], base: str) -> list[di
     return [dataset, itemlist, breadcrumb]
 
 
-def render_compare_html(category: str, items: list[Item], base: str) -> str:
+def render_compare_html(category: str, items: list[Item], base: str, verification_meta: dict[str, str] | None = None) -> str:
     meta = CATEGORIES[category]
     tpl = _env.get_template("compare.html")
     sources_n = sum(len(i.provenance_and_trust.sources) for i in items)
     grades = sorted({i.provenance_and_trust.trust_grade for i in items})
     verified = max((i.provenance_and_trust.verified_at for i in items), default="")
     return tpl.render(
+        verification_meta=verification_meta or {},
         title=f"{meta['h1']} | K-SpecHub",
         description=meta["description"],
         canonical=_compare_url(base, category),
@@ -353,7 +354,7 @@ def render_compare_html(category: str, items: list[Item], base: str) -> str:
     )
 
 
-def render_item_html(item: Item, base: str) -> str:
+def render_item_html(item: Item, base: str, verification_meta: dict[str, str] | None = None) -> str:
     meta = CATEGORIES[item.identity.category]
     tpl = _env.get_template("item.html")
     ld = {
@@ -365,6 +366,7 @@ def render_item_html(item: Item, base: str) -> str:
         "dateModified": item.provenance_and_trust.verified_at,
     }
     return tpl.render(
+        verification_meta=verification_meta or {},
         title=f"{item.identity.canonical_name_ko} · 규격·단가·출처 | K-SpecHub",
         description=f"{item.identity.canonical_name_ko} — {item.normalized_attributes.spec_summary_ko}. "
                     f"단가·출처·검증시각 {item.provenance_and_trust.verified_at[:10]}.",
@@ -389,7 +391,7 @@ def render_item_html(item: Item, base: str) -> str:
     )
 
 
-def render_index_html(items: list[Item], base: str) -> str:
+def render_index_html(items: list[Item], base: str, verification_meta: dict[str, str] | None = None) -> str:
     tpl = _env.get_template("index.html")
     per_cat: dict[str, list[Item]] = {slug: [] for slug in CATEGORIES}
     for it in items:
@@ -420,8 +422,9 @@ def render_index_html(items: list[Item], base: str) -> str:
         },
     ]
     return tpl.render(
+        verification_meta=verification_meta or {},
         title="K-SpecHub — 한국 전기·배전자재·공공지원사업 표준 비교 허브 (MVP v0.1)",
-        description="차단기·전선·분전반·SMPS·단자대 단가와 공공 지원사업 공고를 정규화된 스키마·출처·검증시각과 함께 제공하는 AI 우선 비교 허브.",
+        description="차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이/타이머·EOCR·인버터·SPD 단가와 공공 지원사업 공고를 정규화된 스키마·출처·검증시각과 함께 제공하는 AI 우선 비교 허브.",
         canonical=base.rstrip("/") + "/",
         md_url=base.rstrip("/") + "/llms.txt",
         jsonld=[json.dumps(x, ensure_ascii=False) for x in ld],
@@ -431,6 +434,22 @@ def render_index_html(items: list[Item], base: str) -> str:
         verified_at=verified,
         verified_date=verified[:10],
         base=base.rstrip("/"),
+        categories=CATEGORIES,
+    )
+
+
+def render_stats_html(data: dict[str, Any], base: str, verification_meta: dict[str, str] | None = None) -> str:
+    """유입 통계 페이지(/stats) — HTML. 데이터는 stats.StatsStore.summary() 결과."""
+    tpl = _env.get_template("stats.html")
+    b = base.rstrip("/")
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        title="유입 통계 — AI·검색봇·MCP 호출 | K-SpecHub",
+        description="K-SpecHub 검색엔진·AI 봇·MCP 호출 유입 통계 (일자별·봇별·카테고리/품목별).",
+        canonical=f"{b}/stats",
+        md_url=f"{b}/stats?format=json",
+        data=data,
+        base=b,
         categories=CATEGORIES,
     )
 

@@ -1,7 +1,17 @@
 {
- "generated_at": "2026-12-25T20:17:38+09:00",
- "mode": "live_network",
+ "generated_at": "2026-12-25T21:42:55+09:00",
+ "mode": "offline_cache",
+ "cache_note": "data/cache/*.meta.json 의 retrieved_at/status/bytes/sha256 은 실제 공개 페이지 HTTP 수집 시점의 기록이며, offline 재구성은 그 스냅샷을 그대로 사용한다(2026-12-25 수집, 전부 HTTP 200).",
+ "g2b_openapi": {
+  "enabled": false,
+  "records": 0
+ },
  "requests": [
+  {
+   "key": "g2b_openapi",
+   "outcome": "skipped_missing_key",
+   "note": "G2B_SERVICE_KEY 미설정 → 조달청 OpenAPI 를 호출하지 않고 기존 공개 페이지 수집으로 폴백."
+  },
   {
    "key": "ysmro_jeb_e2s",
    "url": "https://www.ysmro.com/goods/goods_view.php?goodsNo=1000012071",
@@ -10,7 +20,7 @@
    "bytes": 360540,
    "sha256": "5e5a6be7df46ff76bb30831fcdf6b74d1456ed530b6e70130f8383bcfbf4d2df",
    "retrieved_at": "2026-12-25T20:16:34+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "imarket_jeb_e2s",
@@ -20,7 +30,7 @@
    "bytes": 475937,
    "sha256": "d72e1c66d2ee7db627a15bf60e10cd25df929b7d14ab07807af3e95157cca238",
    "retrieved_at": "2026-12-25T20:16:37+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "imarket_seh32",
@@ -30,7 +40,7 @@
    "bytes": 434961,
    "sha256": "3cb045ac5ae668f921de388b0d479dfa4ddacd1a2ca6fc523369059b14cd1921",
    "retrieved_at": "2026-12-25T20:16:39+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "speedmall_abe32fb",
@@ -40,7 +50,7 @@
    "bytes": 88595,
    "sha256": "1dcec692efc085fc9a0d62b771cd6a3a507d3bf446fcb95b4b607366e3f40850",
    "retrieved_at": "2026-12-25T20:16:42+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "speedmall_bs32d",
@@ -50,7 +60,7 @@
    "bytes": 99765,
    "sha256": "9107a0ab7cd482ecb709750faddd15468e8d16ef294415889970f0a3136f845a",
    "retrieved_at": "2026-12-25T20:16:44+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "2sk_abe32b",
@@ -60,7 +70,7 @@
    "bytes": 1010459,
    "sha256": "1e8bb8c9f11d429933f1808436436e8cfa6d632abd2b691088c10531b2597068",
    "retrieved_at": "2026-12-25T20:16:45+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "punglim_abs32c",
@@ -70,7 +80,7 @@
    "bytes": 122607,
    "sha256": "291c9c9a3a4e690ea1fa528fcee3f847d2d5bc52c521a10bcec9259e107ec0a5",
    "retrieved_at": "2026-12-25T20:16:48+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "icbanq_tfrcv",
@@ -80,7 +90,7 @@
    "bytes": 181163,
    "sha256": "4edc270132e4eff4f9a9f90d8c3985da41f41721db59f675595bfa04e738d447",
    "retrieved_at": "2026-12-25T20:16:49+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "hanjinele_cv",
@@ -90,7 +100,7 @@
    "bytes": 201976,
    "sha256": "b8f5281777fdc212e743423cade339962b49d79ecf303aa7102994d2af3d30f7",
    "retrieved_at": "2026-12-25T20:16:51+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "koaf_p2",
@@ -100,7 +110,7 @@
    "bytes": 124040,
    "sha256": "3b650b31e0f43e3d34d742fcc1bfb2d3ae8cab7a615dbd7bae0f4caa17db9d05",
    "retrieved_at": "2026-12-25T20:16:53+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "sejin_fcv",
@@ -110,7 +120,7 @@
    "bytes": 747422,
    "sha256": "16ccd4531b73b4fc2a5e9075d74e050f16393e4736dc64dc6c1553286635125a",
    "retrieved_at": "2026-12-25T20:16:56+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "savetax_yk",
@@ -120,7 +130,7 @@
    "bytes": 69911,
    "sha256": "25c6b1bd813cc8fbcc08e95546cbb1702e0e9c5d5248ae3fa6e994b512b4cc19",
    "retrieved_at": "2026-12-25T20:16:57+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "savetax_sj",
@@ -130,7 +140,7 @@
    "bytes": 62761,
    "sha256": "dc721321fa95d58861f03d9e63abb4b23ddb2a2acbd1628bba39e273dc0bb455",
    "retrieved_at": "2026-12-25T20:16:58+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "savetax_hk",
@@ -140,7 +150,7 @@
    "bytes": 56877,
    "sha256": "a6428f929d492fb87f970535d9da11dff6cd07f125469356c6e23e9d3e7f2315",
    "retrieved_at": "2026-12-25T20:16:59+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "hsbox_es203020",
@@ -150,7 +160,7 @@
    "bytes": 270716,
    "sha256": "a28def2d6da093d62a26146a5bde1913a6c2e260a4a2a68e5f6a8f69a2c62d7e",
    "retrieved_at": "2026-12-25T20:17:01+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "ssytms_smps_list",
@@ -160,7 +170,7 @@
    "bytes": 173376,
    "sha256": "41a12c5c3c7c225eb29e28a1f744bff4bb3a2da5e42b46ad34ef5ca8f461b886",
    "retrieved_at": "2026-12-25T20:17:03+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "rcpower_psu",
@@ -170,7 +180,7 @@
    "bytes": 324584,
    "sha256": "8b911eba509a028c5657713decdbe51ed61dbe5767849329a32a6d318cdf5186",
    "retrieved_at": "2026-12-25T20:17:06+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "mpsmall_48v",
@@ -180,7 +190,7 @@
    "bytes": 1659734,
    "sha256": "d7ef80fbb3665989bedd6f3b0d00c4e1855930695a8ec37ef89a0474dd4fe3ea",
    "retrieved_at": "2026-12-25T20:17:09+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "elecsolution_jotb",
@@ -190,7 +200,7 @@
    "bytes": 183866,
    "sha256": "e1c6ba2adfac915f047eb56d44b8a986b8849eef83e46a14a0286179771be2d2",
    "retrieved_at": "2026-12-25T20:17:11+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "intelrior_block",
@@ -200,7 +210,7 @@
    "bytes": 275813,
    "sha256": "6667b4a2765de23045e8dc1006bd748943a0139dfc5958852dd9d8e3fa6bf736",
    "retrieved_at": "2026-12-25T20:17:13+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "imarket_jotb",
@@ -210,7 +220,7 @@
    "bytes": 438447,
    "sha256": "06a99d523a3bc20879f15c2bbbae140c9723c5883617ed7fad0ca9d44918b75f",
    "retrieved_at": "2026-12-25T20:17:16+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "bye21_block",
@@ -220,7 +230,478 @@
    "bytes": 67751,
    "sha256": "90aba50247fd76baf319ba62e9b35731cc6a70ebe80fed3afb3b983af99dae37",
    "retrieved_at": "2026-12-25T20:17:17+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_elb_list",
+   "url": "https://www.speedmall.co.kr/search/M008630",
+   "final_url": "https://www.speedmall.co.kr/search/M008630",
+   "status": 200,
+   "bytes": 204621,
+   "sha256": "e97019de8970201d62c31a554738dd237aa062a28aed806c0333b696d05e7988",
+   "retrieved_at": "2026-12-25T21:35:32+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_elb_list",
+   "outcome": "skipped_cards",
+   "count": 2,
+   "items": [
+    {
+     "prd": "LBHX6",
+     "reason": "kind_mismatch"
+    },
+    {
+     "prd": "M973H",
+     "reason": "not_single_breaker"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_mccb_list",
+   "url": "https://www.speedmall.co.kr/search/M008631",
+   "final_url": "https://www.speedmall.co.kr/search/M008631",
+   "status": 200,
+   "bytes": 184090,
+   "sha256": "e065a96bf70e3eed094cf4469eafb330654a27c614b0a674078fb3efe7d6b919",
+   "retrieved_at": "2026-12-25T21:35:35+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_mccb_list",
+   "outcome": "skipped_cards",
+   "count": 4,
+   "items": [
+    {
+     "prd": "LBKNH",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LRJMG",
+     "reason": "no_rated_current"
+    },
+    {
+     "prd": "M12J9",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "MACFB",
+     "reason": "type_unsupported"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_mc_list",
+   "url": "https://www.speedmall.co.kr/search/M008633",
+   "final_url": "https://www.speedmall.co.kr/search/M008633",
+   "status": 200,
+   "bytes": 121124,
+   "sha256": "692b24bdced0a8277b5bf1abd82062ce457791766147925669a584ff0032d403",
+   "retrieved_at": "2026-12-25T21:35:38+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_mc_list",
+   "outcome": "skipped_cards",
+   "count": 4,
+   "items": [
+    {
+     "prd": "LQWLZ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BKZF4",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LZPCZ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M9VVT",
+     "reason": "no_rated_current"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_timer_query",
+   "url": "https://www.speedmall.co.kr/search?query=%ED%83%80%EC%9D%B4%EB%A8%B8",
+   "final_url": "https://www.speedmall.co.kr/search?query=%ED%83%80%EC%9D%B4%EB%A8%B8",
+   "status": 200,
+   "bytes": 165250,
+   "sha256": "32b0569991bc66ff43a209fb46ce2034043760e98acbf18b673e641467714e08",
+   "retrieved_at": "2026-12-25T21:35:42+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_timer_query",
+   "outcome": "skipped_cards",
+   "count": 19,
+   "items": [
+    {
+     "prd": "M4LV8",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M140G",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LZULN",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LZ0KD",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LZ0KC",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LY9WG",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LY5QC",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LTB44",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "B4D6Y",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "BHGSW",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "L6RHC",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LBGHZ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LDGZL",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LQKH4",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LSNAU",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "LSRU6",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "MB91J",
+     "reason": "consumer_brand"
+    },
+    {
+     "prd": "MCMTQ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BRWYT",
+     "reason": "consumer_brand"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_relay_query",
+   "url": "https://www.speedmall.co.kr/search?query=%EB%A6%B4%EB%A0%88%EC%9D%B4",
+   "final_url": "https://www.speedmall.co.kr/search?query=%EB%A6%B4%EB%A0%88%EC%9D%B4",
+   "status": 200,
+   "bytes": 223193,
+   "sha256": "db95a1b8e133f1623fda24a914353844234e0c4b7a7e9267b91771f0993aa977",
+   "retrieved_at": "2026-12-25T21:35:47+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_relay_query",
+   "outcome": "skipped_cards",
+   "count": 49,
+   "items": [
+    {
+     "prd": "LP731",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "ACK2S",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "AP373",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "AX23R",
+     "reason": "no_price"
+    },
+    {
+     "prd": "AX3TF",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "AXXV7",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "B12WU",
+     "reason": "no_price"
+    },
+    {
+     "prd": "B8BHR",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "B8UFD",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "B8UKT",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "B9K2G",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BF5BS",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BF7CF",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BFT9H",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BG3BK",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BHTVV",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BK6RU",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BLUUB",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BN99M",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BRGVG",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX7BJ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX7DC",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX7DG",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX7Q3",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX7Q6",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8BD",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8BJ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8BN",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8BQ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8JC",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8JK",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8JS",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX8JV",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BZV03",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "L4YL3",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "L5M9V",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "L6RKQ",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "L7AGP",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LNYN2",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LQWLZ",
+     "reason": "type_unsupported"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_prelay_list",
+   "url": "https://www.speedmall.co.kr/search/M006595",
+   "final_url": "https://www.speedmall.co.kr/search/M006595",
+   "status": 200,
+   "bytes": 174585,
+   "sha256": "45a4d9c4faa15df643433a1108f3739b4f427b20c2462e1a30fb8d61f492b3b7",
+   "retrieved_at": "2026-12-25T21:35:50+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_prelay_list",
+   "outcome": "skipped_cards",
+   "count": 6,
+   "items": [
+    {
+     "prd": "L4MR2",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "L2XTA",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "BX71C",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M4L28",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M2D92",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M2D91",
+     "reason": "type_unsupported"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_inverter_list",
+   "url": "https://www.speedmall.co.kr/search/M006597",
+   "final_url": "https://www.speedmall.co.kr/search/M006597",
+   "status": 200,
+   "bytes": 172163,
+   "sha256": "3747428383839827d979fa41990819e9924d7e00a403dcd2f846234d505cb72c",
+   "retrieved_at": "2026-12-25T21:35:54+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "speedmall_inverter_list",
+   "outcome": "skipped_cards",
+   "count": 3,
+   "items": [
+    {
+     "prd": "L6R1V",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "LMVUV",
+     "reason": "type_unsupported"
+    },
+    {
+     "prd": "M062P",
+     "reason": "type_unsupported"
+    }
+   ]
+  },
+  {
+   "key": "speedmall_spd_query",
+   "url": "https://www.speedmall.co.kr/search?query=%EC%84%9C%EC%A7%80%EB%B3%B4%ED%98%B8%EA%B8%B0",
+   "final_url": "https://www.speedmall.co.kr/search?query=%EC%84%9C%EC%A7%80%EB%B3%B4%ED%98%B8%EA%B8%B0",
+   "status": 200,
+   "bytes": 47050,
+   "sha256": "faea5226bd349b3fdb639e8b0cf9da3f4ce21ec8525c76364096712600972eb2",
+   "retrieved_at": "2026-12-25T21:35:55+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ssytms_mc_list",
+   "url": "https://www.ssytms.com/category/%EC%A0%84%EC%9E%90%EC%A0%91%EC%B4%89%EA%B8%B0/94/",
+   "final_url": "https://www.ssytms.com/category/%EC%A0%84%EC%9E%90%EC%A0%91%EC%B4%89%EA%B8%B0/94/",
+   "status": 200,
+   "bytes": 182453,
+   "sha256": "4d1486cefe279af5501d13bc684fe49145674f9d8ee8fd7b18f0c12784d849b9",
+   "retrieved_at": "2026-12-25T21:35:57+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ssytms_timer_list",
+   "url": "https://www.ssytms.com/category/%EC%B9%B4%EC%9A%B4%ED%84%B0,%ED%83%80%EC%9D%B4%EB%A8%B8/260/",
+   "final_url": "https://www.ssytms.com/category/%EC%B9%B4%EC%9A%B4%ED%84%B0,%ED%83%80%EC%9D%B4%EB%A8%B8/260/",
+   "status": 200,
+   "bytes": 185595,
+   "sha256": "106a89279a1eb8b1bbaebeeef8deb28886fcd7079f3100c893dbccd5bdd4f080",
+   "retrieved_at": "2026-12-25T21:35:58+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ssytms_relay_list",
+   "url": "https://www.ssytms.com/category/%EB%A6%B4%EB%A0%88%EC%9D%B4/168/",
+   "final_url": "https://www.ssytms.com/category/%EB%A6%B4%EB%A0%88%EC%9D%B4/168/",
+   "status": 200,
+   "bytes": 165601,
+   "sha256": "5f45ca7ab6f537297cf4b0e2de6c42c92e93d67c93906afafefbc25144de6c5c",
+   "retrieved_at": "2026-12-25T21:36:00+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "bizinfo_list",
@@ -230,7 +711,7 @@
    "bytes": 111145,
    "sha256": "f77b2228770840649ef6fd64519162c75d222035d9c4e608945df9d5bff14ecb",
    "retrieved_at": "2026-12-25T20:17:20+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128540",
@@ -240,7 +721,17 @@
    "bytes": 98038,
    "sha256": "feb725ac8f27255535d8247a15548bc50072735eecd7f1fc9f7eeb044f5e0520",
    "retrieved_at": "2026-12-25T20:17:21+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128539",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128539",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128539",
+   "status": 200,
+   "bytes": 88776,
+   "sha256": "8160c91132900894ab1da79ca2b8e7205f687a1f13a6d80147f299d2ad3e5e88",
+   "retrieved_at": "2026-12-25T21:38:48+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128538",
@@ -250,7 +741,27 @@
    "bytes": 96040,
    "sha256": "4fb1019f5fc37be6771032b351c791b824f1b6b39a5bbd87cdb05fb67ed8448c",
    "retrieved_at": "2026-12-25T20:17:23+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128537",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128537",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128537",
+   "status": 200,
+   "bytes": 103374,
+   "sha256": "6ddedb2557fa886411f089907177404649a97bf5eef8401af1d73d930beb4a25",
+   "retrieved_at": "2026-12-25T21:38:50+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128536",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128536",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128536",
+   "status": 200,
+   "bytes": 100750,
+   "sha256": "238345b29f6969f35306d47530bd0bf7f2ec8729e9e0c37e191a8941c4644085",
+   "retrieved_at": "2026-12-25T21:38:51+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128535",
@@ -260,7 +771,7 @@
    "bytes": 94189,
    "sha256": "aae4bdfb7c0078af681815d497dee311ebb40f38465e53d08f09d9ee6281bb9c",
    "retrieved_at": "2026-12-25T20:17:24+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128534",
@@ -270,7 +781,27 @@
    "bytes": 101600,
    "sha256": "46156ba0fde6ef50470f0c061120e30d9d3843d372c8320027370eac0320c4de",
    "retrieved_at": "2026-12-25T20:17:25+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128533",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128533",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128533",
+   "status": 200,
+   "bytes": 99278,
+   "sha256": "89fac50ed3537bdad0eae0fab4c233ae21dccd1baf854c2a94d32fb1de2d66cf",
+   "retrieved_at": "2026-12-25T21:38:53+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128532",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128532",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128532",
+   "status": 200,
+   "bytes": 95087,
+   "sha256": "dacaa66a0664c428e28d192751dad88672fa6de2fef5869dc9c90b023008f917",
+   "retrieved_at": "2026-12-25T21:38:54+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128531",
@@ -280,7 +811,17 @@
    "bytes": 103895,
    "sha256": "afd2c75bb5e07d8dadc25e1a20b3b7ab4e3576d499e228bd7af433a06de273aa",
    "retrieved_at": "2026-12-25T20:17:27+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "biz_PBLN_000000000128530",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128530",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128530",
+   "status": 200,
+   "bytes": 100879,
+   "sha256": "49bae805a22463884bce94eaa6ae46140388f860d736ea986b3b15a99efb2559",
+   "retrieved_at": "2026-12-25T21:38:56+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128528",
@@ -290,7 +831,7 @@
    "bytes": 95225,
    "sha256": "c667833b9ea129b038e331c7b22b5e65cfe9bf9ab7d0bf945ed06ee82d50db42",
    "retrieved_at": "2026-12-25T20:17:28+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128527",
@@ -300,7 +841,7 @@
    "bytes": 91845,
    "sha256": "c666bb19afeb98748fcc5c252736e419e6f7604c2d8faf833bf194c8e3e7f191",
    "retrieved_at": "2026-12-25T20:17:29+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "biz_PBLN_000000000128526",
@@ -310,7 +851,7 @@
    "bytes": 101823,
    "sha256": "487d71eb3963d33fd291db8f330dc2a315f00d420c9846d8664a643b501aba24",
    "retrieved_at": "2026-12-25T20:17:31+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "kstartup_list",
@@ -320,7 +861,7 @@
    "bytes": 177417,
    "sha256": "f2500692592d97c52f31fbf26aeae5a86465e175da4a4f447c9eda4ae4d11676",
    "retrieved_at": "2026-12-25T20:17:33+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "ks_180030",
@@ -330,7 +871,7 @@
    "bytes": 121386,
    "sha256": "daa2fc6f3ae695cc7868483466dfc01154cb3f16ce7202338842e8919b7ff7cc",
    "retrieved_at": "2026-12-25T20:17:34+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
   },
   {
    "key": "ks_180027",
@@ -340,7 +881,17 @@
    "bytes": 122910,
    "sha256": "5a2d3947243693275426777a1d7d7d496049c27bdf5ac2d13176753ab17716c3",
    "retrieved_at": "2026-12-25T20:17:35+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180026",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180026&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180026&pbancEndYn=N",
+   "status": 200,
+   "bytes": 124197,
+   "sha256": "2bf377710482f7138723b3b1d07952d73df344ef16b47bed6b53000eb1371301",
+   "retrieved_at": "2026-12-25T21:38:57+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "ks_180025",
@@ -350,7 +901,27 @@
    "bytes": 122281,
    "sha256": "b3f8f17a709f7ebaf84db374946d358a398a531047f3fb1f72241f7965dd753b",
    "retrieved_at": "2026-12-25T20:17:36+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180024",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180024&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180024&pbancEndYn=N",
+   "status": 200,
+   "bytes": 120317,
+   "sha256": "766281b0dc0d70396f323181b0325b738a4cf8068659e9ea218b5f2c14936cb2",
+   "retrieved_at": "2026-12-25T21:38:59+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180023",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180023&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180023&pbancEndYn=N",
+   "status": 200,
+   "bytes": 121234,
+   "sha256": "fcad45231335a7b24ee8c7ea898cc52f0dadfbc918f6d27e2c3551a8fcd22be3",
+   "retrieved_at": "2026-12-25T21:39:00+09:00",
+   "outcome": "ok_cache"
   },
   {
    "key": "ks_180018",
@@ -360,10 +931,91 @@
    "bytes": 125136,
    "sha256": "2eb189e215b202f6a73d7f25d9e1bf4587bcb1ff511e9c32e5bc8a9b07a75bd5",
    "retrieved_at": "2026-12-25T20:17:37+09:00",
-   "outcome": "ok"
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180017",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180017&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180017&pbancEndYn=N",
+   "status": 200,
+   "bytes": 131999,
+   "sha256": "df3dfbc86a25a8a6a69d9408392378edc3cf3df4381f9e60efd3474baae96258",
+   "retrieved_at": "2026-12-25T21:39:01+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180014",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180014&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180014&pbancEndYn=N",
+   "status": 200,
+   "bytes": 124158,
+   "sha256": "b40359d5a790748c82c1f2eeaa8c83e6b6a4ce5169275fc633cca9b9f79ee79d",
+   "retrieved_at": "2026-12-25T21:39:02+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180012",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180012&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180012&pbancEndYn=N",
+   "status": 200,
+   "bytes": 128405,
+   "sha256": "65caba2446f032469129fedce5ad1747d2c6c382c9c15eef45e8f1a19ac7fa23",
+   "retrieved_at": "2026-12-25T21:39:03+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180009",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180009&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180009&pbancEndYn=N",
+   "status": 200,
+   "bytes": 117338,
+   "sha256": "5d6f7c4fe61300e2acc512848768f907c885e701c1230a89585ae6d2fb994a6b",
+   "retrieved_at": "2026-12-25T21:39:04+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180007",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180007&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180007&pbancEndYn=N",
+   "status": 200,
+   "bytes": 119890,
+   "sha256": "d8d1005aa73b740afa832f48b33c3bcb53f0711858a8d9c182b265c795fb94dd",
+   "retrieved_at": "2026-12-25T21:39:05+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180004",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180004&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180004&pbancEndYn=N",
+   "status": 200,
+   "bytes": 120149,
+   "sha256": "bec33b8825f4298365e2a851ba8ac2e534ab92ceb248496e85c026346d3f9f01",
+   "retrieved_at": "2026-12-25T21:39:07+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180003",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180003&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180003&pbancEndYn=N",
+   "status": 200,
+   "bytes": 121932,
+   "sha256": "26c3640e0247d46f8ebfce3a21a149717bb03e2c5357906633bcbd603c92f501",
+   "retrieved_at": "2026-12-25T21:39:08+09:00",
+   "outcome": "ok_cache"
+  },
+  {
+   "key": "ks_180002",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180002&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180002&pbancEndYn=N",
+   "status": 200,
+   "bytes": 122180,
+   "sha256": "1ed621b6e483d31cfcbb24b80d9cc048028844b5c703e73b73bca3f36dea521c",
+   "retrieved_at": "2026-12-25T21:39:09+09:00",
+   "outcome": "ok_cache"
   }
  ],
  "records_per_source": {
+  "collect_g2b": 0,
   "collect_ysmro": 1,
   "collect_imarket": 3,
   "collect_speedmall": 4,
@@ -375,22 +1027,29 @@
   "collect_sejin": 4,
   "collect_savetax": 3,
   "collect_hsbox": 1,
-  "collect_ssytms": 5,
+  "collect_ssytms": 10,
   "collect_rcpower": 1,
   "collect_mpsmall": 1,
   "collect_elecsolution": 1,
   "collect_intelrior": 1,
   "collect_imarket_jotb": 1,
   "collect_bye21": 3,
-  "collect_gov_support": 12
+  "collect_speedmall_breakers": 135,
+  "collect_speedmall_contactors": 34,
+  "collect_speedmall_relay_timer": 62,
+  "collect_speedmall_protective_relays": 56,
+  "collect_speedmall_inverters": 56,
+  "collect_speedmall_spd": 7,
+  "collect_ssytms_categories": 36,
+  "collect_gov_support": 29
  },
- "total_raw_records": 49,
+ "total_raw_records": 457,
  "blocked_or_skipped": [
   {
    "source": "조달청 나라장터 OpenAPI (apis.data.go.kr)",
-   "url": "https://apis.data.go.kr/1230000/...",
+   "url": "https://apis.data.go.kr/1230000/at/ShoppingMallPrdctInfoService",
    "outcome": "not_collected",
-   "note": "공공데이터포털 활용신청(serviceKey) 필요 — 이 MVP 에는 발급된 키가 없어 호출하지 않음."
+   "note": "공공데이터포털 활용신청(serviceKey) 필요 — G2B_SERVICE_KEY 환경변수가 없어 호출하지 않고 기존 공개 페이지 수집으로 폴백."
   },
   {
    "source": "나라장터 종합쇼핑몰/사전규격 (:8101)",

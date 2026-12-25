@@ -27,7 +27,7 @@ from urllib.parse import quote, unquote, urljoin
 import httpx
 from bs4 import BeautifulSoup
 
-from normalizer import KST, build_db, iso, now_kst
+from normalizer import KST, build_db, iso, now_kst, to_number
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
@@ -73,19 +73,41 @@ URLS = {
     # 공공 지원사업 공고
     "bizinfo_list": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/list.do",
     "kstartup_list": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do",
+    # 2026-12-25 확장: 스피드몰 검색목록(카테고리·키워드 쿼리) + 쌍용TMS 카테고리
+    "speedmall_elb_list": "https://www.speedmall.co.kr/search/M008630",
+    "speedmall_mccb_list": "https://www.speedmall.co.kr/search/M008631",
+    "speedmall_mc_list": "https://www.speedmall.co.kr/search/M008633",
+    "speedmall_prelay_list": "https://www.speedmall.co.kr/search/M006595",
+    "speedmall_inverter_list": "https://www.speedmall.co.kr/search/M006597",
+    "speedmall_spd_query": "https://www.speedmall.co.kr/search?query=%EC%84%9C%EC%A7%80%EB%B3%B4%ED%98%B8%EA%B8%B0",
+    "speedmall_timer_query": "https://www.speedmall.co.kr/search?query=%ED%83%80%EC%9D%B4%EB%A8%B8",
+    "speedmall_relay_query": "https://www.speedmall.co.kr/search?query=%EB%A6%B4%EB%A0%88%EC%9D%B4",
+    "ssytms_mc_list": "https://www.ssytms.com/category/%EC%A0%84%EC%9E%90%EC%A0%91%EC%B4%89%EA%B8%B0/94/",
+    "ssytms_timer_list": "https://www.ssytms.com/category/%EC%B9%B4%EC%9A%B4%ED%84%B0,%ED%83%80%EC%9D%B4%EB%A8%B8/260/",
+    "ssytms_relay_list": "https://www.ssytms.com/category/%EB%A6%B4%EB%A0%88%EC%9D%B4/168/",
 }
+# 기업마당 공고 중 기간이 숫자로 공개되지 않는 건(128529: “추후 공지”)은 제외한 목록
 BIZ_CHOSEN = [
     "PBLN_000000000128540",
+    "PBLN_000000000128539",
     "PBLN_000000000128538",
+    "PBLN_000000000128537",
+    "PBLN_000000000128536",
     "PBLN_000000000128535",
     "PBLN_000000000128534",
+    "PBLN_000000000128533",
+    "PBLN_000000000128532",
     "PBLN_000000000128531",
+    "PBLN_000000000128530",
     "PBLN_000000000128528",
     "PBLN_000000000128527",
     "PBLN_000000000128526",
 ]
 BIZ_DETAIL = "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId={pid}"
-KS_CHOSEN = ["180030", "180027", "180025", "180018"]
+KS_CHOSEN = [
+    "180030", "180027", "180026", "180025", "180024", "180023", "180018", "180017",
+    "180014", "180012", "180009", "180007", "180004", "180003", "180002",
+]
 KS_DETAIL = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn={sn}&pbancEndYn=N"
 
 # 수집 시도 결과(차단·제외) — 그대로 collection_log 에 남긴다
@@ -175,6 +197,10 @@ class Fetcher:
         if self.offline:
             if cache_file.exists() and meta_file.exists():
                 meta = json.loads(meta_file.read_text(encoding="utf-8"))
+                self.log.append({"key": key, "url": url, "final_url": meta.get("url", url),
+                                 "status": meta.get("status"), "bytes": meta.get("bytes"),
+                                 "sha256": meta.get("sha256"), "retrieved_at": meta.get("retrieved_at"),
+                                 "outcome": "ok_cache" if meta.get("status") == 200 else f"http_{meta.get('status')}"})
                 return cache_file.read_text(encoding="utf-8", errors="ignore"), meta["retrieved_at"], meta["sha256"]
             self.log.append({"key": key, "url": url, "outcome": "missing_cache"})
             return None
@@ -994,12 +1020,10 @@ def collect_ssytms(f: Fetcher) -> list[dict[str, Any]]:
         m = re.match(r"(PSR\d+-\d+)", t)
         if m and ("/product/" in a["href"]):
             prod_links[m.group(1)] = urljoin("https://www.ssytms.com", a["href"])
-    want = {"PSR120-24", "PSR060-24", "PSR240-24", "PSR060-12", "PSR020-24"}
+    # 삼원액트 IOLink SMPS PSR 시리즈 전체를 수집 (2026-12-25 확장: 기존 5종 → 목록 전체)
     out: list[dict[str, Any]] = []
     for m in re.finditer(r"상품명\s*:\s*(PSR\d+-\d+)\s+([\d.]+V\s+[\d.]+A\s+[\d.]+W)[^:]*?판매가\s*:\s*([\d,]+)원", txt):
         mpn, spec, price = m.group(1), m.group(2), to_int(m.group(3))
-        if mpn not in want:
-            continue
         url = prod_links.get(mpn, URLS["ssytms_smps_list"])
         rec = base_record("smps", "ssytms", "쌍용TMS", url, at, sha)
         rec.update({
@@ -1173,6 +1197,868 @@ def collect_bye21(f: Fetcher) -> list[dict[str, Any]]:
                 "confidence": 0.82,
             })
             out.append(rec)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-25 확장: 스피드몰 검색목록(차단기·전자접촉기·보호계전기·인버터·릴레이/타이머·SPD) + 쌍용TMS
+#   - 스피드몰 목록 카드의 표시가(원)는 VAT 포함가이고, data-selling-price 는 VAT 별도가다
+#     (예: 129,800원 ↔ 118,000원×1.1). 따라서 vat_included=True 로 기록한다.
+#   - 쌍용TMS 목록은 VAT 표기가 없어 기존 SMPS 레코드와 동일하게 vat_included=None.
+#   - 목록 카드만으로 규격을 확정할 수 없는 건(정격전류 없음·유형 불명 등)은 제외하고 로그에 남긴다.
+# ---------------------------------------------------------------------------
+
+SPEEDMALL_BASE = "https://www.speedmall.co.kr"
+SSYTMS_BASE = "https://www.ssytms.com"
+# 이미 상세 페이지에서 수집한 스피드몰 상품코드(중복 오퍼 방지)
+SPEEDMALL_SKIP_CODES = {"LL7CT", "B36FD", "B36D4", "B36D6", "B36D7"}
+
+_BRAND_ALIAS_TO_CANON: dict[str, str] = {
+    "ls일렉트릭": "LS일렉트릭", "ls electric": "LS일렉트릭", "ls산전": "LS일렉트릭", "ls": "LS일렉트릭",
+    "schneider electric": "슈나이더일렉트릭", "schneider": "슈나이더일렉트릭", "슈나이더": "슈나이더일렉트릭",
+    "서울산전": "서울산전", "진흥전기": "진흥전기", "상도일렉트릭": "상도일렉트릭",
+    "hd현대일렉트릭": "HD현대일렉트릭", "현대일렉트릭": "HD현대일렉트릭",
+    "mitsubishi electrics": "미쓰비시전기", "mitsubishi": "미쓰비시전기",
+    "우앤이": "우앤이", "omron": "오므론", "오므론": "오므론",
+    "autonics": "오토닉스", "오토닉스": "오토닉스", "hanyoung nux": "한영넉스", "한영넉스": "한영넉스",
+    "건흥전기": "건흥전기", "konio": "건흥전기", "한국자동제어": "한국자동제어", "kacon": "한국자동제어",
+    "한승계기": "한승계기", "신성계전": "신성계전", "삼영전기": "삼영전기",
+    "강원전자": "강원전자", "kangwon electronics": "강원전자",
+    "존슨콘트롤": "존슨콘트롤", "johnson": "존슨콘트롤",
+    "light com": "라이트컴", "coms": "라이트컴",
+    "피앤케이하이테크": "피앤케이하이테크", "이지넷유비쿼터스": "이지넷", "ez-net ubiquitous": "이지넷", "이지넷": "이지넷",
+    "로더스": "로더스", "오리엔트전자": "오리엔트전자", "orient electronics": "오리엔트전자",
+    "프라임디렉트": "프라임디렉트", "태영전자": "태영전자", "fluke": "플루크",
+    "danfoss": "단포스", "honeywell": "하니웰", "legrand": "레그랑",
+    "한일파워테크": "한일파워테크", "한일트랜스": "한일트랜스", "한일변압기": "한일변압기",
+    "서준전기": "서준전기", "hm digital": "HM DIGITAL", "bluetec": "BLUETEC",
+    "금성전기": "금성전기", "코시": "코시", "엘케이랩코리아": "엘케이랩코리아", "삼우전기": "삼우전기",
+    "액트온": "액트온", "바이드뮬러": "바이드뮬러",
+}
+_BRAND_ALIAS_ORDER = sorted(_BRAND_ALIAS_TO_CANON.keys(), key=len, reverse=True)
+
+
+def _split_brand_mpn(name: str, fallback_code: str) -> tuple[str | None, str]:
+    """스피드몰 목록의 '제조사 모델명' 문자열을 (브랜드, 모델명)으로 나눈다."""
+    s = norm_ws(name)
+    s = re.sub(r"^\(주\)\s*|^주식회사\s*", "", s)
+    low = s.lower()
+    brand = None
+    rest = s
+    for alias in _BRAND_ALIAS_ORDER:
+        if low.startswith(alias):
+            if alias == "ls" and len(s) > 2 and not s[2].isspace():
+                continue
+            brand = _BRAND_ALIAS_TO_CANON[alias]
+            rest = s[len(alias):].strip()
+            break
+    if brand is None:
+        m = re.match(r"^(\S+)\s+(.+)$", s)
+        if m:
+            brand = normalize_brand(m.group(1)) or m.group(1)
+            rest = m.group(2).strip()
+    rest = re.sub(r"^(?:\([^)]*\)\s*)+", "", rest).strip()
+    rest = re.sub(r"^\(주\)\s*", "", rest).strip()
+    # 뒤에 붙은 괄호 주석(예: "SCH-32 (2.5)", "3DM2-WRDUWZ(=구)3DM2-WRDUWL)", "736-1575(CRE)")は 모델명 앞부분만 남긴다. 
+    mpn = rest.split("(")[0].strip(" ,")
+    if re.search(r"[가-힣]", mpn) or not mpn:
+        m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._/\-+=~#]*)", rest)
+        mpn = m.group(1) if m else fallback_code
+    return (normalize_brand(brand) if brand else None), mpn
+
+
+def _speedmall_cards(html: str) -> list[dict[str, Any]]:
+    soup = soup_of(html)
+    out: list[dict[str, Any]] = []
+    for li in soup.select("li.product-item"):
+        prd = (li.get("data-prd-cd") or "").strip()
+        if not prd:
+            continue
+        typ_el = li.select_one(".model-type")
+        name_el = li.select_one(".model-name")
+        opt_el = li.select_one(".options .txt")
+        price_el = li.select_one(".price .money")
+        a_el = li.select_one('a[href^="/product/"]')
+        typ = norm_ws(typ_el.get_text(" ", strip=True)) if typ_el else ""
+        name = norm_ws(name_el.get_text(" ", strip=True)) if name_el else ""
+        opt = norm_ws(opt_el.get_text(" ", strip=True)) if opt_el else ""
+        price_incl = to_int(price_el.get_text(strip=True)) if price_el else None
+        ex = to_int(li.get("data-selling-price"))
+        if price_incl is None and ex:
+            price_incl = int(round(ex * 1.1))
+        out.append({
+            "prd": prd, "typ": typ, "name": name, "opt": opt,
+            "price_krw": price_incl, "price_ex_vat": ex,
+            "sold_out": (li.get("data-sold-out") or "N").upper() == "Y",
+            "url": urljoin(SPEEDMALL_BASE, a_el["href"]) if a_el else f"{SPEEDMALL_BASE}/product/{prd}",
+        })
+    return out
+
+
+def _speedmall_record(cat: str, card: dict[str, Any], at: str, sha: str, *, raw_title: str,
+                      brand: str | None, mpn: str, extra: dict[str, Any], notes: str,
+                      null_reason: dict[str, str] | None = None, confidence: float = 0.8) -> dict[str, Any]:
+    rec = base_record(cat, "speedmall", "스피드몰", card["url"], at, sha)
+    ex = card.get("price_ex_vat")
+    price_note = f"VAT 포함 표시가(별도 {ex:,}원)" if ex else "VAT 포함 표시가"
+    rec.update({
+        "source_name": "스피드몰 검색목록(공개 판매가)",
+        "raw_title": raw_title,
+        "brand": brand, "mpn": mpn,
+        "price_krw": card["price_krw"], "vat_included": True, "price_type": "retail_listed", "unit": "EA",
+        "moq": 1, "stock_status": "out_of_stock" if card.get("sold_out") else "unknown",
+        "identifiers": {"speedmall_code": card["prd"]},
+        "supplier_code": card["prd"],
+        "extra": extra,
+        "notes": f"{price_note} · 상품코드 {card['prd']} · {notes}".strip(" ·"),
+        "confidence": confidence,
+    })
+    if null_reason:
+        rec["null_reason"] = null_reason
+    return rec
+
+
+def _note_skipped(f: Fetcher, key: str, skipped: list[tuple[str, str]]) -> None:
+    if skipped:
+        f.log.append({"key": key, "outcome": "skipped_cards", "count": len(skipped),
+                      "items": [{"prd": p, "reason": r} for p, r in skipped[:40]]})
+
+
+# --- 차단기: 누전차단기(ELB) M008630 · 배선용차단기(MCCB) M008631 -------------------
+
+_BREAKER_TYPE_KIND = {
+    "누전차단기": "ELCB",
+    "배선용차단기": "MCCB",
+    "배선차단기": "MCCB",
+    "회로차단기": "MCCB",
+    "모터보호용차단기": "MCCB",
+}
+
+
+def _parse_breaker_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, opt = card["typ"], card["opt"]
+    kind = _BREAKER_TYPE_KIND.get(typ)
+    if kind is None and "EARTH LEAKAGE" in typ.upper():
+        kind = "ELCB"
+    if kind is None:
+        return None, "type_unsupported"
+    if "회로" in opt and "콘센트" in opt:
+        return None, "not_single_breaker"
+    brand, mpn = _split_brand_mpn(card["name"], card["prd"])
+    mpn = re.sub(r"\s*\([\d.~]+\)$", "", mpn).strip() or card["prd"]
+    rated = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", opt)
+    if m:
+        rated = to_number(m.group(1))
+    if rated is None:
+        m = re.search(r"RATED\s*CURRENT\s*[:：]?\s*(\d+)\s*AT", opt, flags=re.IGNORECASE) or re.search(r"(\d+)\s*AT\b", opt)
+        if m:
+            rated = float(m.group(1))
+    if rated is None:
+        return None, "no_rated_current"
+    if kind == "ELCB" and mpn.upper().startswith(("ABE", "ABS", "ABN", "BK")):
+        # 배선용차단기 계열 모델명이 누전차단기로 잘못 올라온 카드(예: ABE32Fb)는 제외
+        return None, "kind_mismatch"
+    poles = None
+    m = re.search(r"(\d+)\s*P(?![A-Za-z])", opt)
+    if m:
+        poles = float(m.group(1))
+    if poles is None:
+        m = re.search(r"(\d+)\s*극", opt)
+        if m:
+            poles = float(m.group(1))
+    if poles is None:
+        m = re.search(r"(\d+)\s*상", opt)
+        if m:
+            poles = float(m.group(1))
+    if poles is not None and poles not in (1, 2, 3, 4):
+        poles = None  # 모델명 안의 숫자(예: JEB-52P)를 극수로 잘못 읽은 경우 제거
+    breaking = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*kA", opt)
+    if m:
+        breaking = float(m.group(1))
+    frame = None
+    m = re.search(r"(\d+)\s*AF\b", opt)
+    if m:
+        frame = float(m.group(1))
+    sens = None
+    if kind == "ELCB":
+        m = re.search(r"(\d+)\s*mA", opt)
+        if m and not re.search(r"\d+\s*/\s*\d+\s*mA", opt):
+            sens = float(m.group(1))
+    extra: dict[str, Any] = {"kind": kind, "rated_current_a": rated}
+    if breaking is not None:
+        extra["breaking_capacity_ka"] = breaking
+    if poles is not None:
+        extra["poles"] = poles
+    if frame is not None:
+        extra["frame_af"] = frame
+    if sens is not None:
+        extra["sensitivity_ma"] = sens
+    nr: dict[str, str] = {}
+    if poles is None:
+        nr["attributes.poles"] = "not_published: 스피드몰 목록 옵션에 극수 표기 없음"
+    if breaking is None:
+        nr["attributes.breaking_capacity_ka"] = "not_published: 스피드몰 목록 옵션에 차단용량 표기 없음"
+    kind_ko = "누전차단기" if kind == "ELCB" else "배선용차단기"
+    bits = [kind_ko, mpn, f"{rated:g}A"]
+    if breaking is not None:
+        bits.append(f"{breaking:g}kA")
+    if poles is not None:
+        bits.append(f"{poles:g}P")
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    notes = opt or f"{typ} 목록 카드"
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title, "notes": notes,
+    }, "ok"
+
+
+def collect_speedmall_breakers(f: Fetcher) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for key in ("speedmall_elb_list", "speedmall_mccb_list"):
+        res = f.get(key, URLS[key])
+        if not res:
+            continue
+        html, at, sha = res
+        skipped: list[tuple[str, str]] = []
+        for card in _speedmall_cards(html):
+            if card["prd"] in SPEEDMALL_SKIP_CODES:
+                continue
+            if card["price_krw"] is None:
+                skipped.append((card["prd"], "no_price"))
+                continue
+            parsed, reason = _parse_breaker_card(card)
+            if parsed is None:
+                skipped.append((card["prd"], reason))
+                continue
+            rec = _speedmall_record("circuit-breaker", card, at, sha, raw_title=parsed["raw_title"],
+                                    brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                    notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                    confidence=0.8)
+            out.append(rec)
+        _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 전자접촉기(MC) M008633 + 쌍용TMS 전자접촉기 ----------------------------------
+
+_COIL_VALUES = {6, 12, 24, 36, 48, 100, 110, 120, 127, 200, 220, 230, 240, 380, 400, 415, 440}
+_TESYS_RATINGS = {9, 12, 18, 25, 32, 40, 50, 65, 80, 95, 115, 150}
+
+
+def _parse_coil_voltage(opt: str) -> float | None:
+    m = re.search(r"(?:코일(?:정격)?전압|정격전압|코일)\s*[:：]?\s*(?:AC|DC)?\s*(\d+(?:~\d+)?)\s*V", opt)
+    if not m:
+        m = re.search(r"(?:교류|직류)조작형\s*\(\s*(?:AC|DC)?\s*(\d+)\s*V", opt)
+    if not m:
+        m = re.search(r"(?:AC|DC)\s*(\d+)\s*V", opt)
+    if m:
+        val = int(m.group(1).split("~")[0])
+        return float(val) if val in _COIL_VALUES else None
+    for tok in re.split(r"[,;]", opt):
+        mm = re.match(r"^\s*(?:AC|DC)?\s*(\d+)\s*V(?:\s*(?:AC|DC))?\s*$", tok)
+        if mm and int(mm.group(1)) in _COIL_VALUES:
+            return float(mm.group(1))
+    return None
+
+
+def _parse_aux_contacts(opt: str) -> tuple[str | None, str | None]:
+    """보조접점(a/b)과 null_reason 사유를 반환."""
+    m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", opt)
+    if m:
+        return f"{m.group(1)}a{m.group(2)}b", None
+    a = re.search(r"(\d+)\s*NO", opt)
+    b = re.search(r"(\d+)\s*NC", opt)
+    if a and b:
+        return f"{a.group(1)}a{b.group(1)}b", None
+    return None, "not_published: 스피드몰 목록 옵션에 보조접점 표기 없음"
+
+
+_CONTACTOR_TYPES = {"전자접촉기", "접촉기"}
+
+
+def _parse_contactor_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, name, opt = card["typ"], card["name"], card["opt"]
+    if typ not in _CONTACTOR_TYPES:
+        return None, "type_unsupported"
+    brand, mpn = _split_brand_mpn(name, card["prd"])
+    rated = None
+    m = re.match(r"^LC1D(\d+)", mpn, flags=re.IGNORECASE)
+    if m:
+        n = int(m.group(1))
+        if n in _TESYS_RATINGS:
+            rated = float(n)
+    if rated is None:
+        m = re.match(r"^(?:MC|MD|GMC)[- ]?(\d+)", mpn, flags=re.IGNORECASE)
+        if m:
+            rated = float(m.group(1))
+    if rated is None:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", opt)
+        if m:
+            rated = to_number(m.group(1))
+    if rated is None:
+        return None, "no_rated_current"
+    poles = None
+    m = re.search(r"(\d+)\s*(?:P(?![A-Za-z])|극|Pole)", opt)
+    if m:
+        poles = float(m.group(1))
+    if poles is None:
+        m = re.search(r"(\d+)\s*상", opt)
+        if m and int(m.group(1)) in (1, 2, 3):
+            poles = float(m.group(1))
+    if poles is not None and poles not in (1, 2, 3, 4):
+        poles = None
+    coil = _parse_coil_voltage(opt)
+    aux, aux_nr = _parse_aux_contacts(opt)
+    power_kw = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*[kK]W", opt)
+    if m:
+        power_kw = to_number(m.group(1))
+    frame = None
+    m = re.search(r"(\d+)\s*AF", opt)
+    if m:
+        frame = float(m.group(1))
+    extra: dict[str, Any] = {"rated_current_a": rated}
+    if poles is not None:
+        extra["poles"] = poles
+    if coil is not None:
+        extra["coil_voltage_v"] = coil
+    if aux:
+        extra["auxiliary"] = aux
+    if power_kw is not None:
+        extra["power_kw"] = power_kw
+    if frame is not None:
+        extra["frame_af"] = frame
+    nr: dict[str, str] = {}
+    if poles is None:
+        nr["attributes.poles"] = "not_published: 스피드몰 목록 옵션에 극수 표기 없음"
+    if coil is None:
+        nr["attributes.coil_voltage_v"] = "not_published: 스피드몰 목록 옵션에 코일전압 표기 없음"
+    if aux is None:
+        nr["attributes.auxiliary_contacts"] = aux_nr or "not_published: 보조접점 표기 없음"
+    bits = ["전자접촉기", mpn, f"{rated:g}A"]
+    if poles is not None:
+        bits.append(f"{poles:g}P")
+    if coil is not None:
+        bits.append(f"코일 {coil:g}V")
+    if aux:
+        bits.append(aux)
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title,
+        "notes": opt or f"{typ} 목록 카드",
+    }, "ok"
+
+
+def collect_speedmall_contactors(f: Fetcher) -> list[dict[str, Any]]:
+    key = "speedmall_mc_list"
+    res = f.get(key, URLS[key])
+    if not res:
+        return []
+    html, at, sha = res
+    out: list[dict[str, Any]] = []
+    skipped: list[tuple[str, str]] = []
+    for card in _speedmall_cards(html):
+        if card["price_krw"] is None:
+            skipped.append((card["prd"], "no_price"))
+            continue
+        parsed, reason = _parse_contactor_card(card)
+        if parsed is None:
+            skipped.append((card["prd"], reason))
+            continue
+        out.append(_speedmall_record("magnetic-contactor", card, at, sha, raw_title=parsed["raw_title"],
+                                     brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                     notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                     confidence=0.8))
+    _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 릴레이·타이머: 스피드몰 키워드 목록(타이머·릴레이) ---------------------------
+
+# 소비자용 타이머 브랜드(주방·학습용) — 산업용 패널/소켓형이 아니므로 제외
+_CONSUMER_TIMER_BRANDS = {"AND", "DRETEC", "ACUBA", "HM DIGITAL", "BLUETEC", "LIGHT COM", "COMS", "유인스계측기", "랩앤툴스", "대한과학"}
+_TIMER_TYPES = {"타이머", "디지털타이머", "아날로그타이머", "다기능타이머", "카운터타이머", "타이머릴레이", "24시타이머"}
+_RELAY_TYPES = {"릴레이", "파워릴레이", "안전릴레이", "무접점릴레이", "터미널릴레이", "릴레이터미널", "MY4릴레이", "MY4릴레이소켓", "릴레이소켓"}
+_RELAY_TIMER_TYPES = _TIMER_TYPES | _RELAY_TYPES | {"타이머소켓"}
+
+
+def _parse_relay_timer_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, name, opt = card["typ"], card["name"], card["opt"]
+    if typ not in _RELAY_TIMER_TYPES:
+        return None, "type_unsupported"
+    brand, mpn = _split_brand_mpn(name, card["prd"])
+    if brand in _CONSUMER_TIMER_BRANDS:
+        return None, "consumer_brand"
+    text = f"{name}, {opt}"
+    voltage = None
+    voltage_range = None
+    rm = re.search(r"(?:AC|DC)?\s*(\d+)\s*~\s*(\d+)\s*V(?:\s*(?:AC|DC))?", text)
+    if rm:
+        voltage_range = norm_ws(rm.group(0))
+        if int(rm.group(1)) in _COIL_VALUES:
+            voltage = float(rm.group(1))
+    else:
+        m = re.search(r"(?:AC|DC)\s*(\d+)\s*V", text) or re.search(r"(\d+)\s*V(?:\s*(?:AC|DC))?", text)
+        if m:
+            v = int(m.group(1))
+            if v in _COIL_VALUES:
+                voltage = float(v)
+    rated = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", text)
+    if m:
+        rated = to_number(m.group(1))
+    contact = None
+    m = re.search(r"\b(SPDT|DPDT|3PDT|4PDT|SPST|DPST|4PST|1-SPDT)\b", text, flags=re.IGNORECASE)
+    if m:
+        contact = m.group(1).upper()
+    else:
+        m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", text)
+        if m:
+            contact = f"{m.group(1)}a{m.group(2)}b"
+    pins = None
+    m = re.search(r"(\d+)\s*(?:핀|PIN|pin)", text)
+    if m:
+        pins = float(m.group(1))
+    extra: dict[str, Any] = {"kind_ko": typ}
+    if voltage is not None:
+        extra["voltage_v"] = voltage
+    if voltage_range:
+        extra["voltage_range"] = voltage_range
+    if rated is not None:
+        extra["rated_current_a"] = rated
+    if contact:
+        extra["contact_form"] = contact
+    if pins is not None:
+        extra["pins"] = pins
+    nr: dict[str, str] = {}
+    if voltage is None and not voltage_range:
+        nr["attributes.voltage_v"] = "not_published: 스피드몰 목록 옵션에 전압 표기 없음"
+    bits = [typ, mpn]
+    if voltage_range:
+        bits.append(voltage_range)
+    elif voltage is not None:
+        bits.append(f"{voltage:g}V")
+    if rated is not None:
+        bits.append(f"{rated:g}A")
+    if contact:
+        bits.append(contact)
+    if pins is not None:
+        bits.append(f"{pins:g}핀")
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title,
+        "notes": opt or f"{typ} 목록 카드",
+    }, "ok"
+
+
+def collect_speedmall_relay_timer(f: Fetcher) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for key in ("speedmall_timer_query", "speedmall_relay_query"):
+        res = f.get(key, URLS[key])
+        if not res:
+            continue
+        html, at, sha = res
+        skipped: list[tuple[str, str]] = []
+        for card in _speedmall_cards(html):
+            if card["prd"] in seen:
+                continue
+            seen.add(card["prd"])
+            if card["price_krw"] is None:
+                skipped.append((card["prd"], "no_price"))
+                continue
+            parsed, reason = _parse_relay_timer_card(card)
+            if parsed is None:
+                skipped.append((card["prd"], reason))
+                continue
+            out.append(_speedmall_record("relay-timer", card, at, sha, raw_title=parsed["raw_title"],
+                                         brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                         notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                         confidence=0.8))
+        _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 보호계전기(EOCR·과부하) M006595 ---------------------------------------------
+
+_PRELAY_TYPES = {
+    "과전류계전기", "과전류계전기(EOCR)", "과부하계전기", "모터보호계전기", "지락보호계전기",
+    "역상계전기", "디지털보호계전기", "전자식과전류계전기(EOCR)", "열동형과부하계전기",
+}
+
+
+def _parse_prelay_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, name, opt = card["typ"], card["name"], card["opt"]
+    if typ not in _PRELAY_TYPES:
+        return None, "type_unsupported"
+    brand, mpn = _split_brand_mpn(name, card["prd"])
+    # 출력접점 표기(1a1b·1NO·1NC·1-SPDT)가 전류(A)로 읽히지 않게 먼저 제거
+    opt_clean = re.sub(r"\b\d\s*[aA]\s*\d\s*[bB]\b", " ", opt)
+    opt_clean = re.sub(r"\b\d\s*NO\b|\b\d\s*NC\b|\b1-SPDT\b", " ", opt_clean)
+    rng = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*[~\-]\s*(\d+(?:\.\d+)?)\s*A", opt_clean)
+    if m:
+        rng = f"{m.group(1)}~{m.group(2)}A"
+    else:
+        m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", opt_clean)
+        if m:
+            rng = f"{m.group(1)}A"
+    volt = None
+    m = re.search(r"(?:AC|DC)?\s*\d+(?:\.\d+)?(?:\s*[~/~\-]\s*\d+(?:\.\d+)?)?\s*V(?:\s*(?:AC|DC))?", opt)
+    if m:
+        volt = norm_ws(m.group(0))
+    contact = None
+    m = re.search(r"(\d)\s*[aA]\s*(\d)\s*[bB]", opt)
+    if m:
+        contact = f"{m.group(1)}a{m.group(2)}b"
+    else:
+        m = re.search(r"\b(1-SPDT|SPDT|DPDT|1C)\b", opt, flags=re.IGNORECASE)
+        if m:
+            contact = m.group(1).upper()
+    extra: dict[str, Any] = {"relay_type": typ}
+    if rng:
+        extra["current_range"] = rng
+    if volt:
+        extra["control_voltage"] = volt
+    if contact:
+        extra["output_contact"] = contact
+    nr: dict[str, str] = {}
+    if rng is None:
+        nr["attributes.current_range"] = "not_published: 스피드몰 목록 옵션에 전류범위 표기 없음"
+    if volt is None:
+        nr["attributes.control_voltage"] = "not_published: 스피드몰 목록 옵션에 조작전원 표기 없음"
+    bits = [typ, mpn]
+    if rng:
+        bits.append(rng)
+    if volt:
+        bits.append(volt)
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title,
+        "notes": opt or f"{typ} 목록 카드",
+    }, "ok"
+
+
+def collect_speedmall_protective_relays(f: Fetcher) -> list[dict[str, Any]]:
+    key = "speedmall_prelay_list"
+    res = f.get(key, URLS[key])
+    if not res:
+        return []
+    html, at, sha = res
+    out: list[dict[str, Any]] = []
+    skipped: list[tuple[str, str]] = []
+    for card in _speedmall_cards(html):
+        if card["price_krw"] is None:
+            skipped.append((card["prd"], "no_price"))
+            continue
+        parsed, reason = _parse_prelay_card(card)
+        if parsed is None:
+            skipped.append((card["prd"], reason))
+            continue
+        out.append(_speedmall_record("protective-relay", card, at, sha, raw_title=parsed["raw_title"],
+                                     brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                     notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                     confidence=0.8))
+    _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 인버터·변압기 M006597 -----------------------------------------------------
+
+_INVERTER_TYPES = {"인버터", "DC/AC인버터", "차량용인버터", "FREQUENCY CONVERTER", "변압기", "트랜스", "메인트랜스", "전압변환기"}
+
+
+def _parse_inverter_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, name, opt = card["typ"], card["name"], card["opt"]
+    if typ not in _INVERTER_TYPES:
+        return None, "type_unsupported"
+    brand, mpn = _split_brand_mpn(name, card["prd"])
+    power_w = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(kW|W)(?![A-Za-z])", opt)
+    if m:
+        power_w = to_number(m.group(1)) * (1000 if m.group(2).lower() == "kw" else 1)
+    phase = None
+    m = re.search(r"(\d)\s*상", opt)
+    if m:
+        phase = f"{m.group(1)}상"
+    vin = None
+    m = re.search(r"입력전압\s*[:：]?\s*(?:AC|DC)?\s*(\d+(?:~\d+)?)\s*V", opt)
+    if not m:
+        m = re.search(r"(?:AC|DC)\s*(\d+(?:~\d+)?)\s*V", opt)
+    if m:
+        vin = to_number(m.group(1).split("~")[0])
+    extra: dict[str, Any] = {"device_type": typ}
+    if power_w is not None:
+        extra["power_w"] = power_w
+    if phase:
+        extra["phase"] = phase
+    if vin is not None:
+        extra["input_voltage_v"] = vin
+    nr: dict[str, str] = {}
+    if power_w is None:
+        nr["attributes.power_w"] = "not_published: 스피드몰 목록 옵션에 용량 표기 없음"
+    bits = [typ, mpn]
+    if power_w is not None:
+        bits.append(f"{power_w / 1000:g}kW" if power_w >= 1000 else f"{power_w:g}W")
+    if phase:
+        bits.append(phase)
+    if vin is not None:
+        bits.append(f"입력 {vin:g}V")
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title,
+        "notes": opt or f"{typ} 목록 카드",
+    }, "ok"
+
+
+def collect_speedmall_inverters(f: Fetcher) -> list[dict[str, Any]]:
+    key = "speedmall_inverter_list"
+    res = f.get(key, URLS[key])
+    if not res:
+        return []
+    html, at, sha = res
+    out: list[dict[str, Any]] = []
+    skipped: list[tuple[str, str]] = []
+    for card in _speedmall_cards(html):
+        if card["price_krw"] is None:
+            skipped.append((card["prd"], "no_price"))
+            continue
+        parsed, reason = _parse_inverter_card(card)
+        if parsed is None:
+            skipped.append((card["prd"], reason))
+            continue
+        out.append(_speedmall_record("inverter", card, at, sha, raw_title=parsed["raw_title"],
+                                     brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                     notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                     confidence=0.8))
+    _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 서지보호기(SPD): 스피드몰 '서지보호기' 키워드 검색 ----------------------------
+
+def _parse_spd_card(card: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+    typ, name, opt = card["typ"], card["name"], card["opt"]
+    if typ != "서지보호기":
+        return None, "type_unsupported"
+    brand, mpn = _split_brand_mpn(name, card["prd"])
+    text = f"{opt}"
+    interface = None
+    m = re.search(r"입/출력\s*포트\s*[:：]\s*([^,]+)", text)
+    if m:
+        interface = m.group(1).strip()
+    else:
+        m = re.search(r"\b(RJ-45|BNC|USB[A-Za-z0-9. ]*|단자 블록)\b", text)
+        if m:
+            interface = m.group(1).strip()
+    resp = None
+    m = re.search(r"(\d+(?:\.\d+)?)\s*ns", text, flags=re.IGNORECASE)
+    if m:
+        resp = to_number(m.group(1))
+    surge_note = None
+    m = re.search(r"((?:서지용량|IEC\s*61000-4-5|2KA|6KV|±?\d+KV)[^,]*)", text, flags=re.IGNORECASE)
+    if m:
+        surge_note = m.group(1).strip()
+    extra: dict[str, Any] = {}
+    if interface:
+        extra["interface"] = interface
+    if resp is not None:
+        extra["response_time_ns"] = resp
+    if surge_note:
+        extra["surge_note"] = surge_note
+    nr: dict[str, str] = {}
+    if interface is None:
+        nr["attributes.interface"] = "not_published: 스피드몰 목록 옵션에 인터페이스 표기 없음"
+    bits = [typ, mpn]
+    if interface:
+        bits.append(interface)
+    raw_title = " ".join(b for b in [brand, *bits] if b)
+    return {
+        "brand": brand, "mpn": mpn, "extra": extra, "null_reason": nr, "raw_title": raw_title,
+        "notes": opt or f"{typ} 목록 카드",
+    }, "ok"
+
+
+def collect_speedmall_spd(f: Fetcher) -> list[dict[str, Any]]:
+    key = "speedmall_spd_query"
+    res = f.get(key, URLS[key])
+    if not res:
+        return []
+    html, at, sha = res
+    out: list[dict[str, Any]] = []
+    skipped: list[tuple[str, str]] = []
+    for card in _speedmall_cards(html):
+        if card["price_krw"] is None:
+            skipped.append((card["prd"], "no_price"))
+            continue
+        parsed, reason = _parse_spd_card(card)
+        if parsed is None:
+            skipped.append((card["prd"], reason))
+            continue
+        out.append(_speedmall_record("spd", card, at, sha, raw_title=parsed["raw_title"],
+                                     brand=parsed["brand"], mpn=parsed["mpn"], extra=parsed["extra"],
+                                     notes=parsed["notes"], null_reason=parsed["null_reason"] or None,
+                                     confidence=0.8))
+    _note_skipped(f, key, skipped)
+    return out
+
+
+# --- 쌍용TMS 카테고리(전자접촉기 94 · 카운터/타이머 260 · 릴레이 168) -----------------
+
+def _ssytms_cards(html: str) -> list[dict[str, Any]]:
+    soup = soup_of(html)
+    out: list[dict[str, Any]] = []
+    for li in soup.select("ul.prdList > li"):
+        a = li.select_one(".name a")
+        img = li.select_one("img[alt]")
+        price_m = re.search(r"판매가\s*:\s*</strong>.*?([\d,]+)원", str(li), re.S)
+        desc = li.select_one(".description")
+        price = to_int(price_m.group(1)) if price_m else (to_int(desc.get("ec-data-price")) if desc else None)
+        name = norm_ws(a.get_text(" ", strip=True)) if a else (img.get("alt", "") if img else "")
+        name = name.replace("상품명 :", "").strip()
+        name_clean = re.sub(r"\[\s*(?:재고있음|품절|품절임박)\s*\]", "", name).strip()
+        href = urljoin(SSYTMS_BASE, a["href"]) if a and a.get("href") else ""
+        pid_m = re.search(r"anchorBoxId_(\d+)", li.get("id") or "")
+        pid = pid_m.group(1) if pid_m else ""
+        out.append({"name": name_clean, "name_raw": name, "price_krw": price, "url": href, "pid": pid})
+    return out
+
+
+def _ssytms_brand(name: str) -> str | None:
+    low = name.lower()
+    for alias in _BRAND_ALIAS_ORDER:
+        if alias in low:
+            return _BRAND_ALIAS_TO_CANON[alias]
+    return None
+
+
+def _ssytms_record(cat: str, card: dict[str, Any], at: str, sha: str, *, raw_title: str,
+                   brand: str | None, mpn: str, extra: dict[str, Any], notes: str,
+                   null_reason: dict[str, str] | None = None) -> dict[str, Any]:
+    rec = base_record(cat, "ssytms", "쌍용TMS", card["url"] or URLS.get("ssytms_list", SSYTMS_BASE), at, sha)
+    rec.update({
+        "source_name": "쌍용TMS 카테고리(공개 판매가)",
+        "raw_title": raw_title,
+        "brand": brand, "mpn": mpn,
+        "price_krw": card["price_krw"], "vat_included": None, "price_type": "retail_listed", "unit": "EA",
+        "moq": 1, "stock_status": "unknown",
+        "identifiers": {"ssytms_product_no": card["pid"] or None},
+        "supplier_code": card["pid"] or mpn,
+        "extra": extra,
+        "notes": f"쌍용TMS 카테고리 목록 판매가 · VAT 표기 없음 · {notes}".strip(" ·"),
+        "confidence": 0.78,
+    })
+    nr = dict(null_reason or {})
+    nr.setdefault("offers.vat_included", "not_published: 쌍용TMS 목록에 VAT 표기 없음")
+    rec["null_reason"] = nr
+    return rec
+
+
+def collect_ssytms_categories(f: Fetcher) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    # 1) 전자접촉기 — 상품명 예: "LC1D32BD 슈나이더 전자접촉기, 32A, 24V DC [ 재고있음 ]"
+    key = "ssytms_mc_list"
+    res = f.get(key, URLS[key])
+    if res:
+        html, at, sha = res
+        skipped: list[tuple[str, str]] = []
+        for card in _ssytms_cards(html):
+            name = card["name"]
+            if card["price_krw"] is None or "전자접촉기" not in name:
+                skipped.append((card["pid"], "type_unsupported"))
+                continue
+            mpn_m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", name)
+            mpn = mpn_m.group(1) if mpn_m else card["pid"]
+            brand = _ssytms_brand(name) or "슈나이더일렉트릭"
+            rated = None
+            m = re.match(r"^LC1D(\d+)", mpn, flags=re.IGNORECASE)
+            if m and int(m.group(1)) in _TESYS_RATINGS:
+                rated = float(int(m.group(1)))
+            if rated is None:
+                m = re.search(r"(\d+(?:\.\d+)?)\s*A(?!F|[A-Za-z])", name)
+                if m:
+                    rated = to_number(m.group(1))
+            if rated is None:
+                skipped.append((card["pid"], "no_rated_current"))
+                continue
+            coil = _parse_coil_voltage(name)
+            extra: dict[str, Any] = {"rated_current_a": rated}
+            if coil is not None:
+                extra["coil_voltage_v"] = coil
+            nr: dict[str, str] = {}
+            if coil is None:
+                nr["attributes.coil_voltage_v"] = "not_published: 쌍용TMS 상품명에 코일전압 표기 없음"
+            raw_title = " ".join(b for b in [brand, "전자접촉기", mpn, f"{rated:g}A",
+                                             (f"코일 {coil:g}V" if coil is not None else "")] if b)
+            out.append(_ssytms_record("magnetic-contactor", card, at, sha, raw_title=raw_title, brand=brand,
+                                      mpn=mpn, extra=extra, notes=name, null_reason=nr or None))
+        _note_skipped(f, key, skipped)
+    # 2) 카운터/타이머 · 릴레이 — 상품명 예: "AT8SDN 오토닉스 8핀 아날로그타이머 [ 재고있음 ]"
+    for key, cat in (("ssytms_timer_list", "relay-timer"), ("ssytms_relay_list", "relay-timer")):
+        res = f.get(key, URLS[key])
+        if not res:
+            continue
+        html, at, sha = res
+        skipped = []
+        for card in _ssytms_cards(html):
+            name = card["name"]
+            if card["price_krw"] is None:
+                skipped.append((card["pid"], "no_price"))
+                continue
+            brand = _ssytms_brand(name)
+            toks = [t.strip(" ,") for t in name.split()]
+            if brand and brand in [t for t in toks[:2]]:
+                toks = [t for t in toks if t != brand]
+            mpn = toks[0].strip(",") if toks else card["pid"]
+            if brand is None or not re.match(r"^[A-Za-z0-9]", mpn):
+                skipped.append((card["pid"], "parse_failed"))
+                continue
+            if "타이머" in name:
+                if "카운터" in name:
+                    kind_ko = "카운터타이머"
+                elif "아날로그" in name:
+                    kind_ko = "아날로그타이머"
+                elif "디지털" in name or "LCD" in name:
+                    kind_ko = "디지털타이머"
+                else:
+                    kind_ko = "타이머"
+            elif "릴레이" in name:
+                kind_ko = "릴레이"
+            else:
+                skipped.append((card["pid"], "type_unsupported"))
+                continue
+            voltage = None
+            voltage_range = None
+            rm = re.search(r"(?:AC|DC)?\s*(\d+)\s*~\s*(\d+)\s*V(?:\s*(?:AC|DC))?", name)
+            if rm:
+                voltage_range = norm_ws(rm.group(0))
+                if int(rm.group(1)) in _COIL_VALUES:
+                    voltage = float(rm.group(1))
+            else:
+                m = re.search(r"(?:AC|DC)\s*(\d+)\s*V", name) or re.search(r"(\d+)\s*V(?:\s*(?:AC|DC))?", name)
+                if m and int(m.group(1)) in _COIL_VALUES:
+                    voltage = float(m.group(1))
+            pins = None
+            m = re.search(r"(\d+)\s*핀", name)
+            if m:
+                pins = float(m.group(1))
+            extra = {"kind_ko": kind_ko}
+            if voltage is not None:
+                extra["voltage_v"] = voltage
+            if voltage_range:
+                extra["voltage_range"] = voltage_range
+            if pins is not None:
+                extra["pins"] = pins
+            nr: dict[str, str] = {}
+            if voltage is None and not voltage_range:
+                nr["attributes.voltage_v"] = "not_published: 쌍용TMS 상품명에 전압 표기 없음"
+            raw_title = " ".join(b for b in [brand, kind_ko, mpn,
+                                             (voltage_range or (f"{voltage:g}V" if voltage is not None else "")),
+                                             (f"{pins:g}핀" if pins is not None else "")] if b)
+            out.append(_ssytms_record("relay-timer", card, at, sha, raw_title=raw_title, brand=brand,
+                                      mpn=mpn, extra=extra, notes=name, null_reason=nr or None))
+        _note_skipped(f, key, skipped)
     return out
 
 
@@ -1455,6 +2341,9 @@ def collect_all(offline: bool = False) -> tuple[list[dict[str, Any]], dict[str, 
         collect_savetax, collect_hsbox,
         collect_ssytms, collect_rcpower, collect_mpsmall,
         collect_elecsolution, collect_intelrior, collect_imarket_jotb, collect_bye21,
+        collect_speedmall_breakers, collect_speedmall_contactors, collect_speedmall_relay_timer,
+        collect_speedmall_protective_relays, collect_speedmall_inverters, collect_speedmall_spd,
+        collect_ssytms_categories,
         collect_gov_support,
     ]
     per_source: dict[str, int] = {}
@@ -1472,6 +2361,10 @@ def collect_all(offline: bool = False) -> tuple[list[dict[str, Any]], dict[str, 
     log = {
         "generated_at": iso(),
         "mode": "offline_cache" if offline else "live_network",
+        "cache_note": (
+            "data/cache/*.meta.json 의 retrieved_at/status/bytes/sha256 은 실제 공개 페이지 HTTP 수집 시점의 기록이며, "
+            "offline 재구성은 그 스냅샷을 그대로 사용한다(2026-12-25 수집, 전부 HTTP 200)."
+        ),
         "g2b_openapi": {"enabled": g2b_active, "records": per_source.get("collect_g2b", 0)},
         "requests": fetcher.log,
         "records_per_source": per_source,

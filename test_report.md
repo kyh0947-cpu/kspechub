@@ -1,5 +1,18 @@
 # K-SpecHub MVP v0.1 — 테스트 리포트 (실측)
 
+## 0. 2026-12-25 확장 업데이트 (품목 100+ · /stats · 검색엔진 소유확인 메타)
+
+- 테스트: **63 tests / 63 passed** (아래 1~5절은 확장 전 53개 시점 기록이며, 확장 후 수치는 이 절이 최신)
+- 데이터: **447 항목** (전기자재 418 + 공고 29) · 가격 오퍼 425건 · 출처 486건
+  - 기존 45항목은 정규 ID 전부 유지. 기존 상세 수집 품목 3건(SCH-32 20A·SEH-32 20A·ABE32Fb 30A 2P)은 스피드몰 목록 오퍼가 추가돼 교차 확인됨
+  - 신규 카테고리 5개: `magnetic-contactor` 48 · `relay-timer` 84 · `protective-relay` 56 · `inverter` 56 · `spd` 7 (기존 `circuit-breaker` 9→138, `smps` 7→12, `gov-support` 12→29)
+- 수집: 64개 공개 페이지 HTTP 200 스냅샷(스피드몰 목록/카테고리/키워드 11, 쌍용TMS 카테고리 3, 기업마당 상세 14, K-Startup 상세 15 포함) → `data/collection_log.json`
+- 유입 통계 `/stats` (HTML·`?format=json`) — SQLite `logs/stats.sqlite3`, 봇 그룹 17종 분류, IP·User-Agent 원문 미저장 (`TestStats` 4/4) · robots `Disallow: /stats`
+- 소유확인 메타 태그: `google-site-verification` / `msvalidate.01` / `naver-site-verification` 기본값 3종을 HTML `<head>`에 출력 (`TestVerificationMeta` 3/3), 환경변수 > `verification_meta.json` > 기본값 우선
+- 토큰 절감(확장 후): HTML 대비 MD −57.4%, MCP compare −96.0%
+
+---
+
 - 실행: 2026-12-25 (Asia/Seoul), `/workspace/ai-hub-mvp`
 - 환경: Python 3.12.16 · FastAPI 0.168.4 · Starlette TestClient · tiktoken(cl100k_base)
 - 결과: **53 tests / 53 passed / 0 failed (약 4s, 2026-12-25 20:35 KST 재실행 — 배포 패키징·configure_domain·G2B 스캐폴딩 추가 후)** · 실제 uvicorn 로컬 서버 기동 확인 완료 (`PORT` 환경변수 · `python3 -m uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}`)

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block head_extra %}
+<meta name="robots" content="noindex, nofollow">
+{% endblock %}
+{% block content %}
+<h1>K-SpecHub 유입 통계 — AI·검색봇·MCP 호출</h1>
+<p class="answer">
+  추적 대상: <code>{{ data.tracked_paths | join(' · ') }}</code>.
+  {{ data.privacy_note }}
+</p>
+<p class="meta">
+  집계 시각 <strong>{{ data.generated_at }}</strong> ·
+  {% if data.days %}최근 {{ data.days }}일 · {% endif %}총 <strong>{{ data.total_hits }}</strong>건 ·
+  <a href="{{ base }}/stats?format=json{% if data.days %}&amp;days={{ data.days }}{% endif %}">JSON으로 보기</a>
+</p>
+
+<h2>봇 그룹별 호출</h2>
+{% if data.by_bot %}
+<table>
+  <thead><tr><th>봇 그룹</th><th class="num">호출</th><th class="num">비율</th></tr></thead>
+  <tbody>
+  {% for bot, n in data.by_bot.items() %}
+    <tr>
+      <td>{{ bot }}</td>
+      <td class="num">{{ n }}</td>
+      <td class="num">{{ '%.1f' | format((n / data.total_hits * 100) if data.total_hits else 0) }}%</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">아직 기록된 호출이 없습니다.</p>
+{% endif %}
+
+<h2>표면별 호출</h2>
+{% if data.by_surface %}
+<table>
+  <thead><tr><th>표면</th><th class="num">호출</th></tr></thead>
+  <tbody>
+  {% for surface, n in data.by_surface.items() %}
+    <tr><td>{{ surface }}</td><td class="num">{{ n }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">기록 없음</p>
+{% endif %}
+
+<h2>MCP 호출 (method · tools/call 툴별)</h2>
+<p class="meta">
+  MCP 요청 <strong>{{ data.mcp.requests }}</strong>건 ·
+  method:
+  {% for m, n in data.mcp.by_method.items() %}<span class="badge">{{ m }} {{ n }}</span>{% else %}—{% endfor %}
+</p>
+{% if data.mcp.tools %}
+<table>
+  <thead><tr><th>툴 이름</th><th class="num">tools/call 호출</th></tr></thead>
+  <tbody>
+  {% for tool, n in data.mcp.tools.items() %}
+    <tr><td><code>{{ tool }}</code></td><td class="num">{{ n }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">tools/call 기록 없음</p>
+{% endif %}
+
+<h2>일자별 호출</h2>
+{% if data.by_day %}
+<table>
+  <thead><tr><th>날짜</th><th class="num">합계</th><th>봇 그룹별</th></tr></thead>
+  <tbody>
+  {% for d in data.by_day %}
+    <tr>
+      <td>{{ d.date }}</td>
+      <td class="num">{{ d.total }}</td>
+      <td>{% for b, n in d.by_bot.items() %}{{ b }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">기록 없음</p>
+{% endif %}
+
+<h2>인기 카테고리 (/compare/*)</h2>
+{% if data.top_categories %}
+<table>
+  <thead><tr><th>카테고리</th><th class="num">호출</th><th>비교 페이지</th></tr></thead>
+  <tbody>
+  {% for c in data.top_categories %}
+    <tr>
+      <td>{{ c.category }}</td>
+      <td class="num">{{ c.hits }}</td>
+      <td><a href="{{ base }}/compare/{{ c.category }}">/compare/{{ c.category }}</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">기록 없음</p>
+{% endif %}
+
+<h2>인기 품목 (/item/*)</h2>
+{% if data.top_items %}
+<table>
+  <thead><tr><th>item_id</th><th>카테고리</th><th class="num">호출</th></tr></thead>
+  <tbody>
+  {% for it in data.top_items %}
+    <tr>
+      <td><code>{{ it.item_id }}</code></td>
+      <td>{{ it.category or '—' }}</td>
+      <td class="num">{{ it.hits }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">기록 없음</p>
+{% endif %}
+
+<h2>최근 호출 (최대 {{ data.recent | length }}건)</h2>
+{% if data.recent %}
+<table>
+  <thead><tr><th>시각(KST)</th><th>봇 그룹</th><th>표면</th><th>경로</th><th>상태</th><th>MCP</th></tr></thead>
+  <tbody>
+  {% for r in data.recent %}
+    <tr>
+      <td class="mono">{{ r.ts }}</td>
+      <td>{{ r.bot }}</td>
+      <td>{{ r.surface }}</td>
+      <td class="mono">{{ r.path }}</td>
+      <td class="num">{{ r.status }}</td>
+      <td>{% if r.mcp_method %}{{ r.mcp_method }}{% if r.mcp_tool %} · {{ r.mcp_tool }}{% endif %}{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="small">기록 없음</p>
+{% endif %}
+
+<p class="small">
+  ※ 통계는 서버 파일시스템(<code>logs/stats.sqlite3</code>)에 저장됩니다. Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로
+  재배포·재시작 시 초기화됩니다. IP 주소와 User-Agent 원문은 저장하지 않습니다.
+  · <a href="{{ base }}/">홈</a> · <a href="{{ base }}/llms.txt">llms.txt</a>
+</p>
+{% endblock %}
