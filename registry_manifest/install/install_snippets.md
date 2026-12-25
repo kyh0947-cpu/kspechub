@@ -1,12 +1,12 @@
 # K-SpecHub 설치 스니펫 (복사해 붙여넣기)
 
 > 도메인 연결 전 로컬 확인용 기본 주소는 `http://127.0.0.1:8000/mcp` 입니다.
-> 도메인 연결 후 아래 `https://mcp.kspechub.kr/mcp` 를 실제 주소(`https://<도메인>/mcp`)로 바꾸세요.
+> 아래 스니펫의 원격 주소 `https://kspechub-5usd.onrender.com/mcp` 는 Render 실배포 엔드포인트입니다. 도메인이 바뀌면 `python3 configure_domain.py --domain <도메인> --github-user <계정> --apply` 로 일괄 치환하세요.
 
 ## 1) Claude Code — 한 줄
 
 ```bash
-claude mcp add --transport http kspechub https://mcp.kspechub.kr/mcp
+claude mcp add --transport http kspechub https://kspechub-5usd.onrender.com/mcp
 ```
 
 로컬 서버로 먼저 확인할 때:
@@ -24,7 +24,7 @@ claude mcp add --transport http kspechub http://127.0.0.1:8000/mcp
   "mcpServers": {
     "kspechub": {
       "type": "http",
-      "url": "https://mcp.kspechub.kr/mcp"
+      "url": "https://kspechub-5usd.onrender.com/mcp"
     }
   }
 }
@@ -56,23 +56,23 @@ KSPEC_HUB_URL=http://127.0.0.1:8000/mcp npx -y kspechub-mcp
 ## 5) 문서 메타 프롬프트 — 에이전트가 읽고 바로 호출
 
 ```bash
-curl -s https://mcp.kspechub.kr/llms.txt
+curl -s https://kspechub-5usd.onrender.com/llms.txt
 # 또는 서버 카드
-curl -s https://mcp.kspechub.kr/.well-known/mcp.json
+curl -s https://kspechub-5usd.onrender.com/.well-known/mcp.json
 ```
 
 ## 6) 첫 데모 호출 3개
 
 ```bash
 # (a) 차단기 20A 검색
-curl -s -X POST https://mcp.kspechub.kr/mcp -H 'Content-Type: application/json' \
+curl -s -X POST https://kspechub-5usd.onrender.com/mcp -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_specs","arguments":{"query":"차단기 20A","category":"circuit-breaker","limit":5}}}'
 
 # (b) 3개 품목 나란히 비교
-curl -s -X POST https://mcp.kspechub.kr/mcp -H 'Content-Type: application/json' \
+curl -s -X POST https://kspechub-5usd.onrender.com/mcp -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"compare_items","arguments":{"item_ids":["kspec:kr:breaker:jinhung-jeb-e2s-20a-2p","kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p","kspec:kr:breaker:ls-electric-bs32d-20a-2p"]}}}'
 
 # (c) 견적 요청서 초안 (전송 안 함)
-curl -s -X POST https://mcp.kspechub.kr/mcp -H 'Content-Type: application/json' \
+curl -s -X POST https://kspechub-5usd.onrender.com/mcp -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"prepare_rfq","arguments":{"item_id":"kspec:kr:breaker:jinhung-jeb-e2s-20a-2p","quantity":200,"delivery_area":"경기 성남시"}}}'
 ```

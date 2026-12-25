@@ -332,7 +332,12 @@ class TestColdStart(Base):
 
         cfg_b64 = dl.split("config=", 1)[1]
         decoded = json.loads(base64.b64decode(cfg_b64).decode())
-        self.assertEqual(decoded["mcpServers"]["kspechub"]["url"], "https://mcp.kspechub.kr/mcp")
+        url = decoded["mcpServers"]["kspechub"]["url"]
+        self.assertEqual(url, cfg["mcpServers"]["kspechub"]["url"])
+        self.assertEqual(url, server_json["remotes"][0]["url"])
+        self.assertRegex(url, r"^https://[^/]+/mcp$")
+        for tok in ("mcp.kspechub.kr", "mcp.kspechub.example", "YOUR_GITHUB_USER"):
+            self.assertNotIn(tok, url, "cursor_deeplink 에 placeholder 잔존")
         self.assertTrue((man / "install" / "SKILL.md").exists())
         pkg = json.loads((man / "npx_bridge" / "package.json").read_text(encoding="utf-8"))
         self.assertEqual(pkg["bin"]["kspechub-mcp"], "./index.js")
@@ -721,14 +726,42 @@ class TestConfigureDomain(unittest.TestCase):
     GH = "yeongmog"
     PLACEHOLDERS = ("mcp.kspechub.kr", "mcp.kspechub.example", "YOUR_GITHUB_USER")
 
-    def _copy_project(self, tmp: Path) -> Path:
+    def _copy_project(self, tmp: Path, placeholder: bool = False) -> Path:
         import shutil
 
         shutil.copy2(ROOT / "indexnow.json", tmp / "indexnow.json")
         shutil.copytree(ROOT / "registry_manifest", tmp / "registry_manifest")
         if (ROOT / "domain_config.json").exists():
             shutil.copy2(ROOT / "domain_config.json", tmp / "domain_config.json")
+        if placeholder:
+            # 실제 도메인이 반영된 저장소에서도 미설정(placeholder) 상태를 재현한다
+            self._reset_to_placeholder(tmp)
         return tmp
+
+    def _reset_to_placeholder(self, tmp: Path) -> None:
+        import base64
+
+        state_path = tmp / "domain_config.json"
+        state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
+        dom = state.get("domain") or json.loads((tmp / "indexnow.json").read_text(encoding="utf-8"))["host"]
+        gh = state.get("github_user")
+        if not gh:
+            name = json.loads((tmp / "registry_manifest/server.json").read_text(encoding="utf-8"))["name"]
+            gh = name.split("/", 1)[0].split("io.github.", 1)[-1]
+        targets = ("indexnow.json", "registry_manifest/server.json", "registry_manifest/install/mcp_config.json",
+                   "registry_manifest/install/install_snippets.md", "registry_manifest/install/SKILL.md",
+                   "registry_manifest/README.md", "registry_manifest/npx_bridge/index.js")
+        for rel in targets:
+            p = tmp / rel
+            text = p.read_text(encoding="utf-8")
+            text = text.replace(dom, "mcp.kspechub.kr").replace(gh, "YOUR_GITHUB_USER")
+            p.write_text(text, encoding="utf-8")
+        cfg = json.loads((tmp / "registry_manifest/install/mcp_config.json").read_text(encoding="utf-8"))
+        raw = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        dl = "cursor://anysphere.cursor-deeplink/mcp/install?name=kspechub&config=" + base64.b64encode(raw).decode("ascii")
+        (tmp / "registry_manifest/install/cursor_deeplink.txt").write_text(dl, encoding="utf-8")
+        if state_path.exists():
+            state_path.unlink()
 
     def _run(self, tmp: Path, *args: str):
         import subprocess
@@ -802,7 +835,7 @@ class TestConfigureDomain(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as td:
-            tmp = self._copy_project(Path(td))
+            tmp = self._copy_project(Path(td), placeholder=True)
             for bad in (["--domain", "not a domain", "--github-user", self.GH],
                         ["--domain", "https://x.example.kr/path", "--github-user", self.GH],
                         ["--domain", self.DOMAIN, "--github-user", "bad--user"]):
@@ -838,7 +871,7 @@ class TestConfigureDomain(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as td:
-            tmp = self._copy_project(Path(td))
+            tmp = self._copy_project(Path(td), placeholder=True)
             # 아직 설정 안 된 상태에서는 placeholder 를 잡아내고 실패해야 한다
             c = self._run(tmp, "--check")
             self.assertEqual(c.returncode, 1, c.stdout)

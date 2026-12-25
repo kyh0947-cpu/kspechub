@@ -10,12 +10,12 @@ K-SpecHub는 한국 전기·배전자재(차단기, 전선·케이블, 분전반
 
 ## 연결
 
-- 원격 MCP 엔드포인트: `https://mcp.kspechub.kr/mcp` (Streamable HTTP, JSON-RPC 2.0, 무인증·읽기 전용)
-- 서버 카드: `https://mcp.kspechub.kr/.well-known/mcp.json`
-- 문서(메타 프롬프트): `https://mcp.kspechub.kr/llms.txt`
+- 원격 MCP 엔드포인트: `https://kspechub-5usd.onrender.com/mcp` (Streamable HTTP, JSON-RPC 2.0, 무인증·읽기 전용)
+- 서버 카드: `https://kspechub-5usd.onrender.com/.well-known/mcp.json`
+- 문서(메타 프롬프트): `https://kspechub-5usd.onrender.com/llms.txt`
 
 ```bash
-claude mcp add --transport http kspechub https://mcp.kspechub.kr/mcp
+claude mcp add --transport http kspechub https://kspechub-5usd.onrender.com/mcp
 ```
 
 ## 언제 쓰는가

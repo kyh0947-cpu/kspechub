@@ -2,12 +2,12 @@
 /**
  * K-SpecHub stdio ↔ remote MCP bridge.
  *
- * 원격 Streamable-HTTP MCP(기본 https://mcp.kspechub.kr/mcp)를
+ * 원격 Streamable-HTTP MCP(기본 https://kspechub-5usd.onrender.com/mcp)를
  * stdio MCP 클라이언트(Claude Desktop, Cursor, VS Code, Gemini CLI 등)에서
  * `npx -y kspechub-mcp` 한 줄로 쓰게 해 주는 경량 브리지.
  *
  * 환경변수:
- *   KSPEC_HUB_URL   원격 MCP 엔드포인트 (기본: https://mcp.kspechub.kr/mcp)
+ *   KSPEC_HUB_URL   원격 MCP 엔드포인트 (기본: https://kspechub-5usd.onrender.com/mcp)
  *   KSPEC_DEBUG=1   디버그 로그를 stderr 로 출력
  *
  * Node 18+ 내장 fetch 만 사용(의존성 0). stdout 에는 JSON-RPC 응답 한 줄만 쓴다.
@@ -17,7 +17,7 @@
 
 const readline = require("node:readline");
 
-const REMOTE = process.env.KSPEC_HUB_URL || "https://mcp.kspechub.kr/mcp";
+const REMOTE = process.env.KSPEC_HUB_URL || "https://kspechub-5usd.onrender.com/mcp";
 const DEBUG = process.env.KSPEC_DEBUG === "1";
 
 function debug(...args) {

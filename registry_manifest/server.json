@@ -1,16 +1,16 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.YOUR_GITHUB_USER/kspechub",
+  "name": "io.github.kyh0947-cpu/kspechub",
   "description": "K-SpecHub — 한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대) 단가·규격과 정부·지자체 지원사업 공고를 표준 스키마로 정규화해 비교하는 원격 MCP 서버 (무인증·읽기 전용). Tools: search_specs, compare_items, get_provenance, prepare_rfq.",
   "repository": {
-    "url": "https://github.com/YOUR_GITHUB_USER/kspechub",
+    "url": "https://github.com/kyh0947-cpu/kspechub",
     "source": "github"
   },
   "version": "0.1.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.kspechub.kr/mcp"
+      "url": "https://kspechub-5usd.onrender.com/mcp"
     }
   ]
 }

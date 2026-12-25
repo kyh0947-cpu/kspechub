@@ -2,7 +2,7 @@
   "mcpServers": {
     "kspechub": {
       "type": "http",
-      "url": "https://mcp.kspechub.kr/mcp"
+      "url": "https://kspechub-5usd.onrender.com/mcp"
     }
   }
 }

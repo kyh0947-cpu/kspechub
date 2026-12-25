@@ -1,7 +1,7 @@
 {
-  "host": "mcp.kspechub.example",
+  "host": "kspechub-5usd.onrender.com",
   "key": "3680927d41da5d876273a233f201c403",
-  "key_location": "https://mcp.kspechub.example/3680927d41da5d876273a233f201c403.txt",
+  "key_location": "https://kspechub-5usd.onrender.com/3680927d41da5d876273a233f201c403.txt",
   "endpoints": {
     "bing": "https://www.bing.com/indexnow",
     "naver": "https://searchadvisor.naver.com/indexnow",

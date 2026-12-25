@@ -1,7 +1,7 @@
 # registry_manifest — MCP 레지스트리·설치 제출 패키지
 
-도메인 연결(`https://mcp.kspechub.kr` → 실제 서버) 후 그대로 제출할 수 있는 파일들입니다.
-배포 전 `YOUR_GITHUB_USER`·`mcp.kspechub.kr` 두 placeholder 를 실제 값으로 바꾸세요(`grep -rn "YOUR_GITHUB_USER\|kspechub.kr" registry_manifest/`).
+Render 실배포(`https://kspechub-5usd.onrender.com`) 기준으로 도메인·GitHub 계정(`kyh0947-cpu`)이 반영된 제출용 파일들입니다(`python3 configure_domain.py --check` 17/17 통과).
+도메인이나 계정이 바뀌면 `python3 configure_domain.py --domain <도메인> --github-user <계정> --apply` 로 일괄 치환·검증하세요.
 
 | 파일 | 용도 |
 |---|---|
@@ -17,7 +17,7 @@
 1. GitHub 공개 레포 생성 → 이 프로젝트 push(또는 `registry_manifest/`만이라도) → `server.json` 의 `name`·`repository.url` 수정.
 2. Official MCP Registry: `mcp-publisher login github` → `mcp-publisher publish` (server.json 을 레포 루트 또는 지정 경로에 둠).
 3. Glama: 공개 GitHub 레포 + 매니페스트가 있으면 자동 인덱스(3~7일).
-4. mcp.so · MCP Market: 수동 제출(각 2분) — 엔드포인트 URL `https://mcp.kspechub.kr/mcp` 와 설명 복사.
+4. mcp.so · MCP Market: 수동 제출(각 2분) — 엔드포인트 URL `https://kspechub-5usd.onrender.com/mcp` 와 설명 복사.
 5. npm 배포(선택): `cd registry_manifest/npx_bridge && npm publish` → `npx -y kspechub-mcp` 활성화.
 6. Claude Connectors Community · 카카오 PlayMCP: 각 콘솔에서 심사 제출 (PlayMCP 는 원격 Streamable HTTP + 툴 3~10개 권장 → 우리 툴 4개 fitness 양호).
 

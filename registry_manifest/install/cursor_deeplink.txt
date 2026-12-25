@@ -1,1 +1,1 @@
-cursor://anysphere.cursor-deeplink/mcp/install?name=kspechub&config=eyJtY3BTZXJ2ZXJzIjp7ImtzcGVjaHViIjp7InR5cGUiOiJodHRwIiwidXJsIjoiaHR0cHM6Ly9tY3Aua3NwZWNodWIua3IvbWNwIn19fQ==
+cursor://anysphere.cursor-deeplink/mcp/install?name=kspechub&config=eyJtY3BTZXJ2ZXJzIjp7ImtzcGVjaHViIjp7InR5cGUiOiJodHRwIiwidXJsIjoiaHR0cHM6Ly9rc3BlY2h1Yi01dXNkLm9ucmVuZGVyLmNvbS9tY3AifX19
