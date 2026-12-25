@@ -31,10 +31,12 @@ from render import (
     answer_sentence,
     compare_markdown,
     item_markdown,
+    render_about_html,
     render_compare_html,
     render_index_html,
     render_item_html,
     render_not_found_html,
+    render_privacy_html,
     render_stats_html,
 )
 from schema import Item, ItemDB
@@ -45,6 +47,7 @@ DATA_FILE = ROOT / "data" / "items.json"
 INDEXNOW_FILE = ROOT / "indexnow.json"
 LOG_FILE = ROOT / "logs" / "requests.jsonl"
 VERIFICATION_FILE = ROOT / "verification_meta.json"
+AD_CONFIG_FILE = ROOT / "ad_config.json"
 
 # 검색엔진 소유확인이 메타 태그로 진행되므로, 실제 발급받은 기본값을 내장한다.
 # 우선순위: 환경변수 > verification_meta.json > 아래 기본값(미설정이면 미출력).
@@ -83,6 +86,70 @@ def verification_meta() -> dict[str, str]:
         if val:
             out[name] = val
     return {k: v for k, v in out.items() if v}
+
+
+# --------------------------------------------------------------------------
+# 광고 설정 (AdSense 슬롯 · ads.txt) — 사람용 HTML 페이지에만 적용
+# --------------------------------------------------------------------------
+# 우선순위: 환경변수(ADSENSE_CLIENT_ID · ADSENSE_SLOT_ID · ADS_TXT_CONTENT) > ad_config.json.
+# .md 미러 · POST /mcp · /llms.txt · /llms-full.txt · /stats 에는 절대 사용하지 않는다.
+
+def _normalize_adsense_client_id(raw: str) -> str:
+    """AdSense 게시자 ID 정규화 — `ca-pub-…` 형태로 통일."""
+    raw = (raw or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith("ca-pub-"):
+        return raw
+    if raw.startswith("pub-"):
+        return "ca-" + raw
+    if raw.startswith("ca-"):
+        return "ca-pub-" + raw[3:]
+    return "ca-pub-" + raw
+
+
+def ad_config() -> dict[str, Any]:
+    """광고 슬롯 설정. 반환: {"client_id": "ca-pub-…", "slot_id": "…", "enabled": bool}."""
+    cfg: dict[str, Any] = {}
+    if AD_CONFIG_FILE.exists():
+        try:
+            data = json.loads(AD_CONFIG_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                cfg = data
+        except Exception:  # noqa: BLE001 - 설정 파일 오류로 서버가 죽지 않는다
+            cfg = {}
+
+    def _pick(*keys: str) -> str:
+        for k in keys:
+            v = cfg.get(k)
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+        return ""
+
+    client_raw = (os.environ.get("ADSENSE_CLIENT_ID") or "").strip() or _pick(
+        "client_id", "adsense_client_id", "ADSENSE_CLIENT_ID")
+    slot = (os.environ.get("ADSENSE_SLOT_ID") or "").strip() or _pick(
+        "slot_id", "adsense_slot_id", "ADSENSE_SLOT_ID")
+    client = _normalize_adsense_client_id(client_raw)
+    return {"client_id": client, "slot_id": slot, "enabled": bool(client)}
+
+
+def build_ads_txt() -> str:
+    """GET /ads.txt — ADS_TXT_CONTENT 환경변수 > AdSense 게시자 ID 자동 라인 > 표준 주석."""
+    content = os.environ.get("ADS_TXT_CONTENT")
+    if content is not None and content.strip():
+        return content if content.endswith("\n") else content + "\n"
+    lines = [
+        "# K-SpecHub ads.txt",
+        "# 사람용 HTML 페이지(/compare/*, /item/*)에만 광고 슬롯이 표시됩니다. AI용 표면(.md, /mcp, /llms.txt)에는 광고가 없습니다.",
+    ]
+    client = ad_config()["client_id"]
+    if client:
+        pub = client[len("ca-"):] if client.startswith("ca-") else client
+        lines.append(f"google.com, {pub}, DIRECT, f08c47fec0942fa0")
+    else:
+        lines.append("# 현재 상태: AdSense 게시자 ID 미설정 — ADSENSE_CLIENT_ID 환경변수(또는 ad_config.json)를 설정하면 google.com 라인이 자동 출력됩니다.")
+    return "\n".join(lines) + "\n"
 
 
 # --------------------------------------------------------------------------
@@ -157,6 +224,8 @@ def build_sitemap(base: str, store: Store) -> str:
         urls.append((f"{base}/item/{it.identity.id}", lastmod, "0.6"))
         urls.append((f"{base}/item/{it.identity.id}.md", lastmod, "0.5"))
     urls.append((f"{base}/llms.txt", db.generated_at[:10], "0.5"))
+    urls.append((f"{base}/about", db.generated_at[:10], "0.4"))
+    urls.append((f"{base}/privacy", db.generated_at[:10], "0.3"))
 
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -370,7 +439,8 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
             return HTMLResponse(render_not_found_html(f"알 수 없는 카테고리: {category}", base), status_code=404)
         if "text/markdown" in accept:
             return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
-        return HTMLResponse(render_compare_html(category, items, base, verification_meta=verification_meta()))
+        return HTMLResponse(render_compare_html(category, items, base, verification_meta=verification_meta(),
+                                               ads=ad_config()))
 
     # ------------------------------ Pull: 개별 품목 ------------------------------
     @app.get("/item/{item_id}.md")
@@ -394,7 +464,7 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
             return HTMLResponse(render_not_found_html(f"알 수 없는 item_id: {item_id}", base), status_code=404)
         if "text/markdown" in accept:
             return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
-        return HTMLResponse(render_item_html(it, base, verification_meta=verification_meta()))
+        return HTMLResponse(render_item_html(it, base, verification_meta=verification_meta(), ads=ad_config()))
 
     # ------------------------------ Push: 원격 MCP ------------------------------
     @app.post("/mcp")
@@ -417,6 +487,21 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
         if resp is None:
             return Response(status_code=202)
         return JSONResponse(resp, status_code=status)
+
+    # ------------------------------ 광고 · 심사 필수 페이지 ------------------------------
+    @app.get("/ads.txt", response_class=PlainTextResponse)
+    def ads_txt():
+        return PlainTextResponse(build_ads_txt(), media_type="text/plain; charset=utf-8")
+
+    @app.get("/about", response_class=HTMLResponse)
+    def about(request: Request):
+        base = _base_url(request, base_url_override)
+        return HTMLResponse(render_about_html(base, verification_meta=verification_meta()))
+
+    @app.get("/privacy", response_class=HTMLResponse)
+    def privacy(request: Request):
+        base = _base_url(request, base_url_override)
+        return HTMLResponse(render_privacy_html(base, verification_meta=verification_meta()))
 
     # ------------------------------ 메타·정적 ------------------------------
     @app.get("/.well-known/mcp.json")

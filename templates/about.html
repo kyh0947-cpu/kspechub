@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="meta" aria-label="breadcrumb">
+  <a href="{{ base }}/">홈</a> › 서비스 소개
+</nav>
+<h1>K-SpecHub 서비스 소개 — 한국 전기·배전자재·공공지원사업 표준 비교 허브</h1>
+<p class="answer">
+  K-SpecHub는 한국 전기·배전자재(차단기, 전선·케이블, 분전반, SMPS, 단자대, 전자접촉기, 릴레이·타이머, 보호계전기 EOCR, 인버터·변압기, 서지보호기 SPD)의
+  단가·규격과 정부·지자체 지원사업 공고를 하나의 표준 스키마로 정규화해 비교하는 무료 공개 데이터 허브입니다.
+  회원가입·로그인·결제 없이 누구나 HTML과 마크다운(.md), 원격 MCP로 같은 데이터를 열람할 수 있습니다.
+</p>
+
+<h2>무엇을 제공하나요</h2>
+<ul>
+  <li><strong>비교표 (HTML)</strong>: 카테고리별 품목의 규격·최저가·판매처별 가격·확인일을 한 화면에서 비교합니다. 예: <a href="{{ base }}/compare/circuit-breaker">차단기</a> · <a href="{{ base }}/compare/cable">전선·케이블</a> · <a href="{{ base }}/compare/gov-support">공공 지원사업 공고</a></li>
+  <li><strong>개별 품목 페이지</strong>: 정규화된 규격, 판매처별 단가(가격유형·VAT 조건), 가격 요약, 출처 URL·검증시각·신선도, 확인 불가 사유(<code>null_reason</code>)를 제공합니다.</li>
+  <li><strong>AI·에이전트용 표면</strong>: 같은 데이터를 <a href="{{ base }}/llms.txt">llms.txt</a>, 마크다운 미러(<code>/compare/{category}.md</code> · <code>/item/{id}.md</code>), 원격 MCP(<code>POST /mcp</code>)로 토큰을 아껴 제공합니다.</li>
+  <li><strong>정적 데이터</strong>: 전체 정규화 레코드는 <a href="{{ base }}/data/items.json">/data/items.json</a>(schema v0.1)에서 내려받을 수 있습니다.</li>
+  <li><strong>유입 통계(선택)</strong>: 검색엔진·AI 봇·MCP 호출 추이를 <a href="{{ base }}/stats">/stats</a>에서 공개합니다(개별 방문자 식별 정보 없음).</li>
+</ul>
+
+<h2>데이터 출처 원칙</h2>
+<ol>
+  <li><strong>공개된 원문만 수집합니다.</strong> 기업마당(중소벤처기업부)·K-Startup(창업진흥원)의 공개 지원사업 공고, 공공조달·공공데이터 재게시 자료, 일반에 공개된 상품 페이지의 표시가를 출처로 삼습니다. 로그인·유료 자료·비공개 데이터는 수집하지 않습니다.</li>
+  <li><strong>모든 레코드에 출처·검증 시각이 붙습니다.</strong> 각 항목에는 <code>verified_at</code>(마지막 확인 시각), 출처 URL, 원문 스냅샷 해시, <code>stale_after_days</code>(신선도 기준)가 함께 기록됩니다.</li>
+  <li><strong>신뢰등급을 숨기지 않습니다.</strong>
+    <ul>
+      <li><span class="badge">A</span> 공공기관 공식 원문</li>
+      <li><span class="badge">B</span> 공공데이터 재게시(원출처 표기)</li>
+      <li><span class="badge">C</span> 공개 상품페이지 사실 추출</li>
+    </ul>
+  </li>
+  <li><strong>가격 유형을 섞지 않습니다.</strong> 종합쇼핑몰 단가, 제3자단가계약, 다수공급자계약(MAS), 민간 소매 표시가 등은 비교 대상이 다르므로 <code>price_type</code>으로 분리해 표기합니다.</li>
+  <li><strong>VAT를 추정하지 않습니다.</strong> 판매 페이지에 VAT 별도 표기가 있으면 포함 환산가(×1.1)를 함께 계산하지만, 표기가 없으면 추정하지 않고 "VAT 미표기"로 남깁니다.</li>
+  <li><strong>확인 불가 값은 0이 아니라 사유로 남깁니다.</strong> 값이 없으면 빈 값 대신 <code>null_reason</code>(<code>not_published</code>·<code>not_applicable</code> 등)을 기록합니다.</li>
+  <li><strong>정정·오류 제보를 받습니다.</strong> 원문과 다른 내용을 발견하면 운영자에게 알려 주세요. 확인 후 원문 기준으로 고칩니다.</li>
+</ol>
+
+<h2>운영 안내</h2>
+<ul>
+  <li><strong>운영 형태</strong>: 개인이 운영하는 무료 공개 서비스(MVP v0.1)이며, 서버는 Render 무료 웹 서비스에서 동작합니다. 15분간 트래픽이 없으면 슬립하며 첫 요청에 30~60초 콜드스타트가 있을 수 있습니다.</li>
+  <li><strong>데이터 갱신</strong>: 공개 원문 수집 배치로 <code>verified_at</code>을 갱신합니다. 가격은 공개 페이지 표시가 기준이므로 시점·수량·견적에 따라 달라질 수 있고, 오래된 항목에는 <code>stale</code> 표시가 붙습니다.</li>
+  <li><strong>수익 구조·광고 원칙</strong>: 서비스 운영비를 충당하기 위해 사람이 읽는 HTML 페이지(<code>/compare/*</code>, <code>/item/*</code>) 하단·중간에 광고 또는 제휴 안내 슬롯을 둘 수 있습니다. <strong>마크다운 미러(.md), <code>POST /mcp</code>, <code>/llms.txt</code>, <code>/stats</code> 등 AI·에이전트용 표면에는 광고 스크립트나 배너를 넣지 않습니다.</strong> 광고주·제휴사가 비교 결과의 순위나 표시 가격에 관여하지 않습니다.</li>
+  <li><strong>광고·데이터의 신뢰</strong>: 광고 영역은 "광고" 또는 "광고·제휴 안내" 라벨로 구분해 표시합니다. 계약·구매·신청 전에는 반드시 각 항목의 원문 출처를 확인하세요. K-SpecHub는 데이터의 정확성을 위해 노력하지만 계약 결과·지원사업 선정 결과에 대한 책임을 지지 않습니다.</li>
+  <li><strong>주요 문서</strong>: <a href="{{ base }}/privacy">개인정보처리방침</a> · <a href="{{ base }}/sitemap.xml">사이트맵</a> · <a href="{{ base }}/robots.txt">robots.txt</a></li>
+</ul>
+
+<h2 id="contact">광고·제휴 및 운영자 문의</h2>
+<p>전기·배전자재 공급사, 관련 서비스 운영자, 데이터 정정·오류 제보, 광고·제휴 게재 문의는 아래 운영자 연락처로 보내 주세요.</p>
+<ul>
+  <li><strong>운영자 연락처</strong>: (준비 중 — 공식 이메일 주소 개설 시 이 위치에 게시합니다)</li>
+  <li>광고 게재 위치: 사람용 HTML <code>/compare/*</code> 및 <code>/item/*</code> 페이지의 중간·하단 슬롯 (광고는 "광고" 라벨로 표시)</li>
+  <li>대상: 한국 전기·배전자재 공급사, 전기공사·조달 관련 서비스, 공공 지원사업 관련 기관·서비스</li>
+</ul>
+<p class="small">본 페이지는 Google AdSense·카카오 애드핏 등 광고 심사 제출용 서비스 소개 및 운영 안내 페이지입니다. 최종 갱신: 2026-12-25.</p>
+{% endblock %}

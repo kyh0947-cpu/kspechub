@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block head_extra %}{% include "_ad_style.html" %}{% endblock %}
 {% block content %}
 <nav class="meta" aria-label="breadcrumb">
   <a href="{{ base }}/">홈</a> › <a href="{{ base }}/compare/{{ item.identity.category }}">{{ meta.name_ko }}</a> › {{ item.identity.canonical_name_ko }}
@@ -78,6 +79,8 @@
 </dl>
 {% endif %}
 
+{% include "_ad_slot.html" %}
+
 <h2>출처·검증·신선도 (provenance_and_trust)</h2>
 <p class="meta">
   <span class="badge">{{ trust_ko[prov.trust_grade] }}</span>
@@ -115,4 +118,6 @@
   </tbody>
 </table>
 {% endif %}
+
+{% include "_ad_slot.html" %}
 {% endblock %}

@@ -327,7 +327,10 @@ class TestColdStart(Base):
         for it in self.items:
             self.assertIn(f"<loc>{BASE}/item/{it.identity.id}</loc>", xml)
         n_locs = xml.count("<loc>")
-        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1)
+        # 홈 + compare(HTML/.md) + item(HTML/.md) + llms.txt + /about + /privacy
+        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1 + 2)
+        self.assertIn(f"<loc>{BASE}/about</loc>", xml)
+        self.assertIn(f"<loc>{BASE}/privacy</loc>", xml)
 
     def test_22_llms_txt_tool_guide(self):
         r = self.client.get("/llms.txt")
@@ -1275,6 +1278,193 @@ class TestVerificationMeta(unittest.TestCase):
                 self.assertNotIn("google-site-verification", html)
                 self.assertNotIn("msvalidate.01", html)
                 self.assertNotIn("naver-site-verification", html)
+
+
+# ==========================================================================
+# 11. 광고 슬롯 · ads.txt · 심사 필수 페이지 (/about · /privacy)
+# ==========================================================================
+
+class TestAdsAndLegalPages(unittest.TestCase):
+    ENV_KEYS = ("ADSENSE_CLIENT_ID", "ADSENSE_SLOT_ID", "ADS_TXT_CONTENT")
+    ITEM_ID = "kspec:kr:breaker:jinhung-jeb-e2s-20a-2p"
+    FORBIDDEN = ("adsbygoogle", "googlesyndication", "pagead2", "data-ad-client", "data-ad-slot",
+                 "ad-slot", "광고·제휴 안내", "google-adsense-account")
+
+    def setUp(self):
+        from unittest.mock import patch
+
+        self._env = {k: os.environ.pop(k, None) for k in self.ENV_KEYS}
+        self._cfg = patch.object(server, "AD_CONFIG_FILE", ROOT / "no-such-ad-config.json")
+        self._cfg.start()
+        self._td = tempfile.TemporaryDirectory(prefix="kspec_ads_")
+        app = server.create_app(base_url_override=BASE,
+                                stats_db_path=Path(self._td.name) / "stats.sqlite3")
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self._cfg.stop()
+        self._td.cleanup()
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def _enable_ads(self):
+        os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-1234567890123456"
+        os.environ["ADSENSE_SLOT_ID"] = "1234567890"
+
+    def test_98_ads_txt_comment_when_unconfigured(self):
+        r = self.client.get("/ads.txt")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/plain", r.headers["content-type"])
+        body = r.text
+        self.assertTrue(body.startswith("#"))
+        self.assertIn("K-SpecHub ads.txt", body)
+        self.assertIn("ADSENSE_CLIENT_ID", body)
+        self.assertNotIn("google.com,", body)
+        self.assertNotIn("<html", body.lower())
+
+    def test_99_ads_txt_env_content_and_client_id_line(self):
+        os.environ["ADS_TXT_CONTENT"] = "google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0"
+        r = self.client.get("/ads.txt")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.text.strip(), "google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0")
+        self.assertTrue(r.text.endswith("\n"))
+        # ADS_TXT_CONTENT 가 없으면 ADSENSE_CLIENT_ID 에서 google.com 라인을 자동 생성
+        os.environ.pop("ADS_TXT_CONTENT", None)
+        os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-1234567890123456"
+        body = self.client.get("/ads.txt").text
+        self.assertIn("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0", body)
+        # pub- 접두만 넣어도 동일하게 정규화
+        os.environ["ADSENSE_CLIENT_ID"] = "pub-1234567890123456"
+        self.assertIn("google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0", self.client.get("/ads.txt").text)
+
+    def test_100_about_and_privacy_pages_and_footer_links(self):
+        about = self.client.get("/about")
+        self.assertEqual(about.status_code, 200)
+        self.assertIn("text/html", about.headers["content-type"])
+        self.assertIn("서비스 소개", about.text)
+        self.assertIn("데이터 출처 원칙", about.text)
+        self.assertIn("신뢰등급", about.text)
+        self.assertIn("id=\"contact\"", about.text)
+        self.assertIn("운영자 연락처", about.text)
+        self.assertIn('<link rel="canonical" href="https://kspechub.test/about">', about.text)
+
+        privacy = self.client.get("/privacy")
+        self.assertEqual(privacy.status_code, 200)
+        self.assertIn("text/html", privacy.headers["content-type"])
+        self.assertIn("개인정보처리방침", privacy.text)
+        self.assertIn("IP 주소", privacy.text)
+        self.assertIn("쿠키", privacy.text)
+        self.assertIn("Google AdSense", privacy.text)
+        self.assertIn("운영자 연락처", privacy.text)
+        self.assertIn('<link rel="canonical" href="https://kspechub.test/privacy">', privacy.text)
+
+        # 푸터에 /about · /privacy 링크가 모든 HTML 페이지에 달려 있다
+        for path in ("/", "/compare/smps", f"/item/{self.ITEM_ID}", "/stats", "/about", "/privacy"):
+            html = self.client.get(path).text
+            self.assertIn(f'href="{BASE}/about"', html, path)
+            self.assertIn(f'href="{BASE}/privacy"', html, path)
+
+    def test_101_sitemap_lists_about_and_privacy(self):
+        r = self.client.get("/sitemap.xml")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn(f"<loc>{BASE}/about</loc>", r.text)
+        self.assertIn(f"<loc>{BASE}/privacy</loc>", r.text)
+        # 기존 표면 유지
+        self.assertIn(f"<loc>{BASE}/compare/smps</loc>", r.text)
+        self.assertIn(f"<loc>{BASE}/llms.txt</loc>", r.text)
+
+    def test_102_adsense_env_renders_head_script_and_slots(self):
+        self._enable_ads()
+        for path in ("/compare/smps", f"/item/{self.ITEM_ID}", "/compare/gov-support"):
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200, path)
+            head, body = r.text.split("</head>", 1)
+            self.assertIn('<meta name="google-adsense-account" content="ca-pub-1234567890123456">', head, path)
+            self.assertIn('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456"', head, path)
+            self.assertIn('crossorigin="anonymous"', head, path)
+            self.assertIn('class="adsbygoogle"', body, path)
+            self.assertEqual(body.count('<ins class="adsbygoogle"'), 2, f"{path}: 중간·하단 2개 슬롯")
+            self.assertIn('data-ad-client="ca-pub-1234567890123456"', body, path)
+            self.assertIn('data-ad-slot="1234567890"', body, path)
+            self.assertIn('data-ad-format="auto"', body, path)
+            self.assertEqual(body.count("(adsbygoogle = window.adsbygoogle || []).push({});"), 2, path)
+            self.assertNotIn("광고 게재 설정 전 안내 영역", body, path)
+
+    def test_103_placeholder_when_unconfigured_and_no_script(self):
+        for path in ("/compare/smps", f"/item/{self.ITEM_ID}"):
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200, path)
+            html = r.text
+            self.assertNotIn("googlesyndication", html, path)
+            self.assertNotIn("adsbygoogle", html, path)
+            self.assertNotIn("data-ad-client", html, path)
+            self.assertNotIn("google-adsense-account", html, path)
+            # 레이아웃 검증용 플레이스홀더가 중간·하단 2곳에 깔끔하게 표시된다
+            self.assertEqual(html.count('class="ad-slot ad-placeholder"'), 2, path)
+            self.assertEqual(html.count("이 영역은 광고·파트너십 슬롯입니다"), 2, path)
+            self.assertEqual(html.count("광고·제휴 안내"), 2, path)
+
+    def test_104_ad_config_json_fallback_and_env_priority(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            cfg = Path(td) / "ad_config.json"
+            cfg.write_text(json.dumps({"client_id": "pub-9998887776665555", "slot_id": "777"}), encoding="utf-8")
+            with patch.object(server, "AD_CONFIG_FILE", cfg):
+                c = server.ad_config()
+                self.assertEqual(c["client_id"], "ca-pub-9998887776665555")
+                self.assertEqual(c["slot_id"], "777")
+                self.assertTrue(c["enabled"])
+                html = self.client.get("/compare/smps").text
+                self.assertIn("adsbygoogle.js?client=ca-pub-9998887776665555", html)
+                self.assertIn('data-ad-slot="777"', html)
+                self.assertIn("google.com, pub-9998887776665555, DIRECT, f08c47fec0942fa0",
+                              self.client.get("/ads.txt").text)
+                # 환경변수가 ad_config.json 보다 우선
+                os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-1111222233334444"
+                os.environ["ADSENSE_SLOT_ID"] = "888"
+                c2 = server.ad_config()
+                self.assertEqual(c2["client_id"], "ca-pub-1111222233334444")
+                self.assertEqual(c2["slot_id"], "888")
+        # 클라이언트 ID만 있고 슬롯 ID가 없으면 Auto Ads 스크립트만, ins 는 출력하지 않는다
+        os.environ.pop("ADSENSE_SLOT_ID", None)
+        os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-1234567890123456"
+        html = self.client.get("/compare/smps").text
+        self.assertIn("adsbygoogle.js?client=ca-pub-1234567890123456", html)
+        self.assertNotIn('<ins class="adsbygoogle"', html)
+        self.assertIn("광고·제휴 안내", html)
+
+    def test_105_ai_surfaces_never_get_ads(self):
+        self._enable_ads()
+        responses: list[tuple[str, str]] = []
+        for path in ("/compare/smps.md", f"/item/{self.ITEM_ID}.md", "/llms.txt", "/llms-full.txt",
+                     "/data/items.json", "/robots.txt", "/sitemap.xml", "/.well-known/mcp.json", "/health",
+                     "/stats", "/stats?format=json", "/"):
+            responses.append((path, self.client.get(path).text))
+        responses.append(("compare Accept md", self.client.get("/compare/smps", headers={"Accept": "text/markdown"}).text))
+        responses.append(("item Accept md", self.client.get(f"/item/{self.ITEM_ID}", headers={"Accept": "text/markdown"}).text))
+        rpc_list = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        responses.append(("mcp tools/list", rpc_list.text))
+        rpc_call = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                              "params": {"name": "search_specs", "arguments": {"query": "차단기", "limit": 2}}})
+        responses.append(("mcp tools/call", rpc_call.text))
+        for name, text in responses:
+            for tok in self.FORBIDDEN:
+                self.assertNotIn(tok, text, f"{name} 에 광고 흔적({tok})이 있으면 안 된다")
+        # AI용 미러는 광고 없는 평문이어야 한다
+        self.assertTrue(self.client.get("/compare/smps.md").text.startswith("# "))
+        self.assertTrue(self.client.get("/llms.txt").text.startswith("# K-SpecHub"))
+
+    def test_106_home_about_privacy_stats_no_ads_even_when_enabled(self):
+        self._enable_ads()
+        for path in ("/", "/about", "/privacy", "/stats"):
+            html = self.client.get(path).text
+            for tok in ("adsbygoogle", "googlesyndication", "pagead2", "data-ad-client", "data-ad-slot",
+                        "ad-slot", "google-adsense-account"):
+                self.assertNotIn(tok, html, f"{path} 에 광고 스크립트/슬롯({tok})이 있으면 안 된다")
 
 
 def tearDownModule():

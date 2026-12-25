@@ -11,6 +11,10 @@
 {% block head_extra %}{% endblock %}
 <link rel="canonical" href="{{ canonical }}">
 <link rel="alternate" type="text/markdown" href="{{ md_url }}">
+{% if ads and ads.enabled %}
+<meta name="google-adsense-account" content="{{ ads.client_id }}">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ads.client_id }}" crossorigin="anonymous"></script>
+{% endif %}
 {% for ld in jsonld %}
 <script type="application/ld+json">{{ ld | safe }}</script>
 {% endfor %}
@@ -68,7 +72,7 @@
 </main>
 <footer>
   <p>K-SpecHub MVP v0.1 — 한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이/타이머·EOCR·인버터·SPD)와 공공 지원사업 공고를 표준 스키마(v0.1)로 정규화한 AI 우선 비교 허브.
-  가격은 공개 페이지 표시가이며 견적·수량·시점에 따라 달라질 수 있습니다. · <a href="{{ base }}/llms.txt">AI용 안내(llms.txt)</a> · <a href="{{ base }}/.well-known/mcp.json">원격 MCP</a> · <a href="{{ base }}/stats">유입 통계</a></p>
+  가격은 공개 페이지 표시가이며 견적·수량·시점에 따라 달라질 수 있습니다. · <a href="{{ base }}/about">서비스 소개</a> · <a href="{{ base }}/privacy">개인정보처리방침</a> · <a href="{{ base }}/llms.txt">AI용 안내(llms.txt)</a> · <a href="{{ base }}/.well-known/mcp.json">원격 MCP</a> · <a href="{{ base }}/stats">유입 통계</a></p>
 </footer>
 </body>
 </html>

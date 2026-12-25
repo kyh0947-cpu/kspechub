@@ -216,6 +216,19 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 
 > Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로 `logs/stats.sqlite3` 통계는 재배포·재시작 시 초기화됩니다.
 
+### ⑥ 광고 슬롯 · `ads.txt` · 심사 필수 페이지 `/about` · `/privacy` (2026-12-25 추가)
+
+| 항목 | 구현 |
+|---|---|
+| 광고 설정 (`server.py` `ad_config()`) | 환경변수 `ADSENSE_CLIENT_ID` · `ADSENSE_SLOT_ID` > `ad_config.json`(`{"client_id": "ca-pub-…", "slot_id": "…"}`). 클라이언트 ID는 `ca-pub-…` 로 정규화(`pub-…` 도 허용) |
+| 광고 출력 범위 | **사람용 HTML `/compare/*` · `/item/*` 에만**. 설정 시 `<head>` 에 AdSense 스크립트(`adsbygoogle.js?client=…`) + `google-adsense-account` 메타, 본문 중간·하단에 `<ins class="adsbygoogle">` 슬롯 2곳. 미설정 시 같은 위치에 "광고·제휴 안내" 플레이스홀더(레이아웃 검증용). 클라이언트만 있고 슬롯 ID가 없으면 Auto Ads 스크립트만 출력 |
+| 광고 미포함 표면 | `.md` 미러(`/compare/*.md` · `/item/*.md` · `Accept: text/markdown`) · `POST /mcp` · `/llms.txt` · `/llms-full.txt` · `/stats` · `/data/*` · `/` · `/about` · `/privacy` — 광고 스크립트·슬롯·CSS 없음 |
+| `GET /ads.txt` | 환경변수 `ADS_TXT_CONTENT` 가 있으면 그 내용 그대로, 없으면 `ADSENSE_CLIENT_ID` 에서 `google.com, pub-…, DIRECT, f08c47fec0942fa0` 자동 생성, 그것도 없으면 표준 주석만 |
+| 심사 필수 페이지 | `GET /about`(서비스 소개·데이터 출처 원칙·신뢰등급·광고/제휴 안내·운영자 문의 자리) · `GET /privacy`(개인정보처리방침·IP/UA 원문 미저장·쿠키/제3자 광고 안내·운영자 연락처 자리). `templates/base.html` 푸터·`sitemap.xml` 에 링크 포함 |
+| 테스트 | `TestAdsAndLegalPages` (`/ads.txt` 기본·환경변수·클라이언트 ID 자동 라인, `/about`·`/privacy`·푸터·사이트맵, AdSense 메타/스크립트/슬롯 2곳, 플레이스홀더, `ad_config.json` 폴백·환경변수 우선, `.md`·MCP·`/llms.txt`·`/stats` 미오염) |
+
+> Render 대시보드에서 `ADSENSE_CLIENT_ID` · `ADSENSE_SLOT_ID` 환경변수를 넣으면 재배포 없이도 다음 요청부터 슬롯이 활성화됩니다(환경변수 변경 시 Render는 자동 재배포).
+
 ---
 
 ## 3. 프로젝트 구조

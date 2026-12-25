@@ -323,7 +323,8 @@ def build_jsonld_compare(category: str, items: list[Item], base: str) -> list[di
     return [dataset, itemlist, breadcrumb]
 
 
-def render_compare_html(category: str, items: list[Item], base: str, verification_meta: dict[str, str] | None = None) -> str:
+def render_compare_html(category: str, items: list[Item], base: str, verification_meta: dict[str, str] | None = None,
+                        ads: dict[str, Any] | None = None) -> str:
     meta = CATEGORIES[category]
     tpl = _env.get_template("compare.html")
     sources_n = sum(len(i.provenance_and_trust.sources) for i in items)
@@ -331,6 +332,7 @@ def render_compare_html(category: str, items: list[Item], base: str, verificatio
     verified = max((i.provenance_and_trust.verified_at for i in items), default="")
     return tpl.render(
         verification_meta=verification_meta or {},
+        ads=ads or {},
         title=f"{meta['h1']} | K-SpecHub",
         description=meta["description"],
         canonical=_compare_url(base, category),
@@ -354,7 +356,8 @@ def render_compare_html(category: str, items: list[Item], base: str, verificatio
     )
 
 
-def render_item_html(item: Item, base: str, verification_meta: dict[str, str] | None = None) -> str:
+def render_item_html(item: Item, base: str, verification_meta: dict[str, str] | None = None,
+                     ads: dict[str, Any] | None = None) -> str:
     meta = CATEGORIES[item.identity.category]
     tpl = _env.get_template("item.html")
     ld = {
@@ -367,6 +370,7 @@ def render_item_html(item: Item, base: str, verification_meta: dict[str, str] | 
     }
     return tpl.render(
         verification_meta=verification_meta or {},
+        ads=ads or {},
         title=f"{item.identity.canonical_name_ko} · 규격·단가·출처 | K-SpecHub",
         description=f"{item.identity.canonical_name_ko} — {item.normalized_attributes.spec_summary_ko}. "
                     f"단가·출처·검증시각 {item.provenance_and_trust.verified_at[:10]}.",
@@ -439,7 +443,10 @@ def render_index_html(items: list[Item], base: str, verification_meta: dict[str,
 
 
 def render_stats_html(data: dict[str, Any], base: str, verification_meta: dict[str, str] | None = None) -> str:
-    """유입 통계 페이지(/stats) — HTML. 데이터는 stats.StatsStore.summary() 결과."""
+    """유입 통계 페이지(/stats) — HTML. 데이터는 stats.StatsStore.summary() 결과.
+
+    광고 스크립트·배너·제휴 슬롯을 절대 넣지 않는다(ads 미전달).
+    """
     tpl = _env.get_template("stats.html")
     b = base.rstrip("/")
     return tpl.render(
@@ -449,6 +456,54 @@ def render_stats_html(data: dict[str, Any], base: str, verification_meta: dict[s
         canonical=f"{b}/stats",
         md_url=f"{b}/stats?format=json",
         data=data,
+        base=b,
+        categories=CATEGORIES,
+    )
+
+
+def render_about_html(base: str, verification_meta: dict[str, str] | None = None) -> str:
+    """광고 심사 필수 페이지 — 서비스 소개·데이터 출처 원칙·운영 안내(/about)."""
+    tpl = _env.get_template("about.html")
+    b = base.rstrip("/")
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "AboutPage",
+        "name": "K-SpecHub 서비스 소개",
+        "url": f"{b}/about",
+        "description": "K-SpecHub의 서비스 소개, 데이터 출처 원칙, 신뢰등급, 광고·제휴 안내, 운영 안내.",
+        "isPartOf": {"@type": "WebSite", "name": "K-SpecHub", "url": b + "/"},
+    }
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        title="서비스 소개·데이터 출처 원칙 | K-SpecHub",
+        description="K-SpecHub는 한국 전기·배전자재와 공공 지원사업 공고를 표준 스키마로 정규화해 비교하는 무료 데이터 허브입니다. 데이터 출처 원칙·신뢰등급·광고/제휴 안내·운영 안내를 확인하세요.",
+        canonical=f"{b}/about",
+        md_url=f"{b}/llms.txt",
+        jsonld=[json.dumps(ld, ensure_ascii=False)],
+        base=b,
+        categories=CATEGORIES,
+    )
+
+
+def render_privacy_html(base: str, verification_meta: dict[str, str] | None = None) -> str:
+    """광고 심사 필수 페이지 — 개인정보처리방침·쿠키/로그 안내(/privacy)."""
+    tpl = _env.get_template("privacy.html")
+    b = base.rstrip("/")
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "K-SpecHub 개인정보처리방침",
+        "url": f"{b}/privacy",
+        "description": "K-SpecHub의 개인정보처리방침 — 수집 정보, 이용 목적, 보관·파기, 쿠키·광고 안내.",
+        "isPartOf": {"@type": "WebSite", "name": "K-SpecHub", "url": b + "/"},
+    }
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        title="개인정보처리방침 | K-SpecHub",
+        description="K-SpecHub 개인정보처리방침 — 회원가입 없는 무료 서비스, IP·User-Agent 원문 미저장, 유입 통계 목적의 최소 기록, 쿠키·제3자 광고 안내.",
+        canonical=f"{b}/privacy",
+        md_url=f"{b}/llms.txt",
+        jsonld=[json.dumps(ld, ensure_ascii=False)],
         base=b,
         categories=CATEGORIES,
     )
