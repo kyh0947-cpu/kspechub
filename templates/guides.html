@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="meta" aria-label="breadcrumb">
+  <a href="{{ base }}/">홈</a> › 실무 가이드
+</nav>
+<h1>전기·배전자재 실무 가이드 — 카탈로그 실측 데이터로 읽는 선정·단가 비교</h1>
+<p class="answer">
+  K-SpecHub에 수집된 품목 {{ catalog.items }}건(유가 품목 {{ catalog.priced_items }}건 · 오퍼 {{ catalog.offers }}건) 중
+  실제 수치를 근거로 차단기·케이블·SMPS 선정 기준, VAT·인증 확인법, 중소기업 설비 지원사업 신청 순서를 정리했습니다.
+  카탈로그에 없는 인증 여부·지원금액은 지어내지 않고 "기록 없음"으로 밝힙니다.
+</p>
+<p class="meta">가이드 {{ cards | length }}편 · 기준 데이터 갱신 {{ updated_at }} · <a href="{{ base }}/compare/circuit-breaker">차단기 비교표</a> · <a href="{{ base }}/compare/gov-support">지원사업 공고 비교표</a></p>
+
+<div class="cards">
+{% for c in cards %}
+  <div class="card">
+    <h3><a href="{{ c.href }}">{{ c.h1 }}</a></h3>
+    <p>{{ c.summary }}</p>
+    <p class="links">
+      <a href="{{ c.href }}">가이드 읽기</a>
+      {% for cat in c.cats %}<a href="{{ cat.href }}">{{ cat.name_ko }} 비교표</a>{% endfor %}
+    </p>
+    <p class="small">갱신 {{ c.updated_at }}</p>
+  </div>
+{% endfor %}
+</div>
+
+<h2>가이드 작성 원칙</h2>
+<ul class="small">
+  <li>모든 가격·건수·범위는 <a href="{{ base }}/data/items.json">/data/items.json</a>의 실측값({{ updated_at }} 기준)에서 계산했습니다.</li>
+  <li>카탈로그에 없는 인증(KC·KS) 정보, 지원금액, 거래 사례는 추측하지 않고 <code>not_published</code>로 밝힙니다.</li>
+  <li>VAT 별도 표시가는 포함 환산가(×1.1)를 함께 계산하고, VAT 미표기 오퍼는 포함가로 단정하지 않습니다.</li>
+  <li>가격은 공개 판매 페이지 표시가이므로 구매·신청 전 반드시 판매처·공고 원문을 확인하세요.</li>
+</ul>
+{% endblock %}

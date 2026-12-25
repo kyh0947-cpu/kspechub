@@ -26,6 +26,17 @@
 {% endfor %}
 </div>
 
+<h2>실무 가이드 ({{ guides | length }})</h2>
+<div class="cards">
+{% for g in guides %}
+  <div class="card">
+    <h3><a href="{{ g.href }}">{{ g.h1 }}</a></h3>
+    <p>{{ g.summary[:90] }}{% if g.summary|length > 90 %}…{% endif %}</p>
+    <p class="links"><a href="{{ g.href }}">가이드 읽기</a></p>
+  </div>
+{% endfor %}
+</div>
+
 <h2>AI·에이전트가 쓰는 방법</h2>
 <pre class="mono"># 1) 원격 MCP (무인증·읽기 전용, JSON-RPC 2.0)
 curl -s -X POST {{ base }}/mcp -H 'Content-Type: application/json' \

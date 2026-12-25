@@ -29,7 +29,9 @@ if str(ROOT) not in sys.path:
 from starlette.testclient import TestClient  # noqa: E402
 
 import server  # noqa: E402
+from affiliate import COUPANG_DISCLOSURE_AI, COUPANG_DISCLOSURE_HTML  # noqa: E402
 from categories import CATEGORIES  # noqa: E402
+from guides import GUIDES  # noqa: E402
 from normalizer import (  # noqa: E402
     build_db,
     parse_breaker_specs,
@@ -327,10 +329,13 @@ class TestColdStart(Base):
         for it in self.items:
             self.assertIn(f"<loc>{BASE}/item/{it.identity.id}</loc>", xml)
         n_locs = xml.count("<loc>")
-        # 홈 + compare(HTML/.md) + item(HTML/.md) + llms.txt + /about + /privacy
-        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1 + 2)
+        # 홈 + compare(HTML/.md) + item(HTML/.md) + llms.txt + /about + /privacy + /guides + /guides/{slug}
+        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1 + 2 + 1 + len(GUIDES))
         self.assertIn(f"<loc>{BASE}/about</loc>", xml)
         self.assertIn(f"<loc>{BASE}/privacy</loc>", xml)
+        self.assertIn(f"<loc>{BASE}/guides</loc>", xml)
+        for g in GUIDES:
+            self.assertIn(f"<loc>{BASE}/guides/{g['slug']}</loc>", xml)
 
     def test_22_llms_txt_tool_guide(self):
         r = self.client.get("/llms.txt")
@@ -1465,6 +1470,295 @@ class TestAdsAndLegalPages(unittest.TestCase):
             for tok in ("adsbygoogle", "googlesyndication", "pagead2", "data-ad-client", "data-ad-slot",
                         "ad-slot", "google-adsense-account"):
                 self.assertNotIn(tok, html, f"{path} 에 광고 스크립트/슬롯({tok})이 있으면 안 된다")
+
+
+# ==========================================================================
+# 12. 쿠팡파트너스 제휴 슬롯 · 공정위 고지 · 실무 가이드 · AI 제휴 링크
+# ==========================================================================
+
+class TestCoupangAndGuides(unittest.TestCase):
+    ENV_KEYS = ("COUPANG_BANNER_HTML", "COUPANG_PARTNERS_ID", "COUPANG_AFFILIATE_LINKS",
+                "ADSENSE_CLIENT_ID", "ADSENSE_SLOT_ID", "ADS_TXT_CONTENT")
+    ITEM_ID = "kspec:kr:breaker:jinhung-jeb-e2s-20a-2p"
+    ITEM_ID2 = "kspec:kr:breaker:sangdo-sib-32-20a"
+    NO_LINK_CAT = "spd"
+    BANNER = ('<iframe src="https://ads-partners.coupang.com/ad/banner-1072409?trackingCode=AF2767320" '
+              'width="680" height="140" frameborder="0" scrolling="no" title="쿠팡 파트너스 배너"></iframe>')
+    URL = "https://link.coupang.com/a/kspecTestItem"
+    URL_CAT = "https://link.coupang.com/a/kspecTestCat"
+    ADS_TOKENS = ("adsbygoogle", "googlesyndication", "pagead2", "data-ad-client", "data-ad-slot",
+                  "google-adsense-account", "ad-slot", "<ins", "<script", "<iframe")
+
+    def setUp(self):
+        from unittest.mock import patch
+
+        self._env = {k: os.environ.pop(k, None) for k in self.ENV_KEYS}
+        self._cfg = patch.object(server, "AD_CONFIG_FILE", ROOT / "no-such-ad-config.json")
+        self._cfg.start()
+        self._td = tempfile.TemporaryDirectory(prefix="kspec_coupang_")
+        app = server.create_app(base_url_override=BASE,
+                                stats_db_path=Path(self._td.name) / "stats.sqlite3")
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self._cfg.stop()
+        self._td.cleanup()
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def _ai_surface_texts(self) -> list[tuple[str, str]]:
+        out = []
+        for path in ("/compare/smps.md", f"/item/{self.ITEM_ID}.md", "/llms.txt", "/llms-full.txt",
+                     "/data/items.json", "/robots.txt", "/sitemap.xml", "/.well-known/mcp.json",
+                     "/health", "/stats", "/stats?format=json"):
+            out.append((path, self.client.get(path).text))
+        out.append(("compare Accept md",
+                    self.client.get("/compare/smps", headers={"Accept": "text/markdown"}).text))
+        out.append(("item Accept md",
+                    self.client.get(f"/item/{self.ITEM_ID}", headers={"Accept": "text/markdown"}).text))
+        rpc_list = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        out.append(("mcp tools/list", rpc_list.text))
+        rpc_call = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                              "params": {"name": "compare_items",
+                                                         "arguments": {"item_ids": [self.ITEM_ID, self.ITEM_ID2]}}})
+        out.append(("mcp compare_items", rpc_call.text))
+        rpc_rfq = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                                              "params": {"name": "prepare_rfq",
+                                                         "arguments": {"item_id": self.ITEM_ID, "quantity": 2}}})
+        out.append(("mcp prepare_rfq", rpc_rfq.text))
+        return out
+
+    def _call_tool(self, name: str, arguments: dict) -> str:
+        r = self.client.post("/mcp", json={"jsonrpc": "2.0", "id": 9, "method": "tools/call",
+                                            "params": {"name": name, "arguments": arguments}})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        self.assertIn("result", body)
+        return body["result"]["content"][0]["text"]
+
+    # ---------------- 쿠팡파트너스 HTML 배너 슬롯 & 공정위 고지 ----------------
+
+    def test_107_coupang_banner_and_ftc_disclosure_on_html_slots(self):
+        os.environ["COUPANG_BANNER_HTML"] = self.BANNER
+        for path in ("/compare/smps", "/compare/gov-support", f"/item/{self.ITEM_ID}"):
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200, path)
+            html = r.text
+            # 배너는 중간 슬롯에 1회만 렌더링된다(중복 삽입 금지)
+            self.assertEqual(html.count("ads-partners.coupang.com/ad/banner-1072409"), 1, path)
+            self.assertEqual(html.count("<iframe"), 1, path)
+            self.assertIn('aria-label="쿠팡 파트너스 제휴"', html, path)
+            self.assertIn('class="partner-banner"', html, path)
+            # 공정위 필수 고지 문구가 정확히 슬롯 하단에 출력된다
+            self.assertIn(COUPANG_DISCLOSURE_HTML, html, path)
+            self.assertEqual(html.count(COUPANG_DISCLOSURE_HTML), 1, path)
+            self.assertIn('<p class="disclosure">' + COUPANG_DISCLOSURE_HTML + '</p>', html, path)
+            # 기존 AdSense 미설정 플레이스홀더 2개는 그대로 유지된다
+            self.assertEqual(html.count('class="ad-slot ad-placeholder"'), 2, path)
+        # 홈·소개·방침·통계에는 배너가 붙지 않는다
+        for path in ("/", "/about", "/privacy", "/stats"):
+            self.assertNotIn("ads-partners.coupang.com", self.client.get(path).text, path)
+
+    def test_108_partners_id_default_disclosure_without_banner_or_fake_link(self):
+        # 기본 파트너 ID(AF2767320)만으로도 고지 문구는 나오지만, 배너 HTML 이 없으면 iframe 은 없다
+        cfg = server.ad_config()
+        self.assertEqual(cfg["coupang_partners_id"], "AF2767320")
+        self.assertTrue(cfg["coupang_active"])
+        self.assertEqual(cfg["coupang_banner_html"], "")
+        for path in ("/compare/smps", f"/item/{self.ITEM_ID}"):
+            html = self.client.get(path).text
+            self.assertIn(COUPANG_DISCLOSURE_HTML, html, path)
+            self.assertIn('aria-label="쿠팡 파트너스 제휴"', html, path)
+            self.assertNotIn("<iframe", html, path)
+            self.assertNotIn("link.coupang.com", html, path)
+        # 환경변수로 파트너 ID 를 바꿀 수 있다
+        os.environ["COUPANG_PARTNERS_ID"] = "AF0000000"
+        self.assertEqual(server.ad_config()["coupang_partners_id"], "AF0000000")
+
+    def test_109_ad_config_json_coupang_banner_fallback(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            cfg_path = Path(td) / "ad_config.json"
+            cfg_path.write_text(json.dumps({"coupang_banner_html": self.BANNER,
+                                            "coupang_partners_id": "AF9999999"}, ensure_ascii=False), encoding="utf-8")
+            with patch.object(server, "AD_CONFIG_FILE", cfg_path):
+                cfg = server.ad_config()
+                self.assertEqual(cfg["coupang_partners_id"], "AF9999999")
+                self.assertIn("trackingCode=AF2767320", cfg["coupang_banner_html"])
+                html = self.client.get("/compare/smps").text
+                self.assertIn("ads-partners.coupang.com/ad/banner-1072409", html)
+                self.assertIn(COUPANG_DISCLOSURE_HTML, html)
+            # 환경변수가 ad_config.json 보다 우선한다
+            os.environ["COUPANG_PARTNERS_ID"] = "AF1111111"
+            os.environ["COUPANG_BANNER_HTML"] = '<iframe src="https://ads-partners.coupang.com/ad/env-banner"></iframe>'
+            with patch.object(server, "AD_CONFIG_FILE", cfg_path):
+                cfg2 = server.ad_config()
+                self.assertEqual(cfg2["coupang_partners_id"], "AF1111111")
+                self.assertIn("env-banner", cfg2["coupang_banner_html"])
+
+    def test_110_coupang_html_never_leaks_to_ai_surfaces_without_affiliate_links(self):
+        os.environ["COUPANG_BANNER_HTML"] = self.BANNER
+        os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-4753942266685279"
+        os.environ["ADSENSE_SLOT_ID"] = "1234567890"
+        for name, text in self._ai_surface_texts():
+            for tok in self.ADS_TOKENS:
+                self.assertNotIn(tok, text, f"{name} 에 광고/배너 흔적({tok})이 있으면 안 된다")
+            self.assertNotIn("쿠팡 파트너스", text, f"{name}: 제휴 링크가 없을 때는 공정위 고지도 없어야 한다")
+            self.assertNotIn("link.coupang.com", text, name)
+
+    # ---------------- 실무 가이드 /guides ----------------
+
+    def test_111_guides_list_detail_sitemap_and_nav(self):
+        self.assertGreaterEqual(len(GUIDES), 5)
+        # 광고 환경변수가 켜져 있어도 가이드는 정적 해설 페이지로 유지된다
+        os.environ["COUPANG_BANNER_HTML"] = self.BANNER
+        os.environ["ADSENSE_CLIENT_ID"] = "ca-pub-4753942266685279"
+        r = self.client.get("/guides")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/html", r.headers["content-type"])
+        self.assertIn('<link rel="canonical" href="https://kspechub.test/guides">', r.text)
+        for g in GUIDES:
+            href = f"{BASE}/guides/{g['slug']}"
+            self.assertIn(href, r.text, g["slug"])
+            d = self.client.get(f"/guides/{g['slug']}")
+            self.assertEqual(d.status_code, 200, g["slug"])
+            self.assertIn("text/html", d.headers["content-type"])
+            html = d.text
+            self.assertIn(f'<link rel="canonical" href="{href}">', html, g["slug"])
+            self.assertIn("<h1>", html)
+            self.assertIn("application/ld+json", html)
+            # 본문 텍스트(태그 제거 후 공백 제외) 1,500자 이상
+            body = html.split('<main>', 1)[1].split('</main>', 1)[0]
+            text_only = re.sub(r"<[^>]+>", " ", body)
+            text_only = re.sub(r"\s+", "", text_only)
+            self.assertGreaterEqual(len(text_only), 1500, f"{g['slug']} 본문 {len(text_only)}자")
+            self.assertIn(f"{BASE}/compare/", html, g["slug"])
+            # 가이드 페이지에는 애드센스 스크립트/슬롯·쿠팡 배너가 붙지 않는다
+            self.assertNotIn("adsbygoogle", html, g["slug"])
+            self.assertNotIn("partner-banner", html, g["slug"])
+        # 모르는 slug → 404
+        self.assertEqual(self.client.get("/guides/no-such-guide").status_code, 404)
+        # sitemap 등재
+        sm = self.client.get("/sitemap.xml").text
+        self.assertIn(f"<loc>{BASE}/guides</loc>", sm)
+        for g in GUIDES:
+            self.assertIn(f"<loc>{BASE}/guides/{g['slug']}</loc>", sm)
+        # base 네비게이션·푸터 링크
+        for path in ("/", "/compare/smps", f"/item/{self.ITEM_ID}", "/guides"):
+            html = self.client.get(path).text
+            self.assertIn(f'href="{BASE}/guides"', html, path)
+
+    # ---------------- AI 표면 제휴 구매 링크 (정직한 구조) ----------------
+
+    def test_112_affiliate_links_in_md_and_mcp_when_configured(self):
+        links = {"items": {self.ITEM_ID: self.URL}, "categories": {"smps": self.URL_CAT}}
+        os.environ["COUPANG_AFFILIATE_LINKS"] = json.dumps(links)
+
+        # 1) 개별 품목 .md
+        md = self.client.get(f"/item/{self.ITEM_ID}.md").text
+        self.assertIn("affiliate_purchase_url", md)
+        self.assertIn(self.URL, md)
+        self.assertIn(COUPANG_DISCLOSURE_AI, md)
+        self.assertIn("구매 확인 (제휴 링크", md)
+        for tok in ("<script", "<ins", "adsbygoogle", "googlesyndication", "ad-slot"):
+            self.assertNotIn(tok, md)
+        # 등록되지 않은 품목에는 필드가 없다
+        md2 = self.client.get(f"/item/{self.ITEM_ID2}.md").text
+        self.assertNotIn("affiliate_purchase_url", md2)
+        self.assertNotIn("link.coupang.com", md2)
+        self.assertNotIn(COUPANG_DISCLOSURE_AI, md2)
+
+        # 2) 비교 .md — 품목별 링크 + 카테고리 링크
+        md_cat = self.client.get("/compare/circuit-breaker.md").text
+        self.assertIn(self.URL, md_cat)
+        self.assertIn(f"`{self.ITEM_ID}`", md_cat)
+        self.assertIn(COUPANG_DISCLOSURE_AI, md_cat)
+        md_smps = self.client.get("/compare/smps.md").text
+        self.assertIn(self.URL_CAT, md_smps)
+        self.assertIn("카테고리 제휴 링크", md_smps)
+        self.assertIn(COUPANG_DISCLOSURE_AI, md_smps)
+        # 등록 없는 카테고리는 그대로 깨끗하다
+        md_spd = self.client.get(f"/compare/{self.NO_LINK_CAT}.md").text
+        self.assertNotIn("link.coupang.com", md_spd)
+        self.assertNotIn("affiliate_purchase_url", md_spd)
+        self.assertNotIn(COUPANG_DISCLOSURE_AI, md_spd)
+
+        # 3) MCP compare_items
+        text = self._call_tool("compare_items", {"item_ids": [self.ITEM_ID, self.ITEM_ID2]})
+        self.assertIn("affiliate_purchase_url", text)
+        self.assertIn(self.URL, text)
+        self.assertIn(COUPANG_DISCLOSURE_AI, text)
+        # 4) MCP prepare_rfq
+        rfq = self._call_tool("prepare_rfq", {"item_id": self.ITEM_ID, "quantity": 2})
+        self.assertIn("affiliate_purchase_url", rfq)
+        self.assertIn(self.URL, rfq)
+        self.assertIn(COUPANG_DISCLOSURE_AI, rfq)
+        self.assertIn("구매 확인(제휴 링크", rfq)
+        # 5) 링크 없는 품목의 MCP 응답에는 제휴 필드가 없다
+        rfq2 = self._call_tool("prepare_rfq", {"item_id": self.ITEM_ID2, "quantity": 1})
+        self.assertNotIn("affiliate_purchase_url", rfq2)
+        self.assertNotIn("link.coupang.com", rfq2)
+        # 6) MCP 등 AI 표면에 광고 스크립트는 계속 0건
+        for name, txt in self._ai_surface_texts():
+            for tok in ("adsbygoogle", "googlesyndication", "<script", "<ins"):
+                self.assertNotIn(tok, txt, f"{name}: {tok}")
+
+    def test_113_invalid_or_missing_affiliate_links_never_fabricated(self):
+        # 미설정 상태 — 어떤 표면에도 가짜 제휴 링크가 없어야 한다
+        for path in (f"/item/{self.ITEM_ID}.md", "/compare/circuit-breaker.md", "/compare/smps.md"):
+            txt = self.client.get(path).text
+            self.assertNotIn("link.coupang.com", txt, path)
+            self.assertNotIn("affiliate_purchase_url", txt, path)
+            self.assertNotIn(COUPANG_DISCLOSURE_AI, txt, path)
+        text = self._call_tool("compare_items", {"item_ids": [self.ITEM_ID, self.ITEM_ID2]})
+        self.assertNotIn("affiliate_purchase_url", text)
+        self.assertNotIn("link.coupang.com", text)
+        self.assertNotIn(COUPANG_DISCLOSURE_AI, text)
+        # 쿠팡 호스트가 아니거나 http·사칭 도메인이면 버린다
+        bad = {"items": {
+            self.ITEM_ID: "https://example.com/a/fake",
+            self.ITEM_ID2: "http://link.coupang.com/a/insecure",
+            "kspec:kr:cable:tfr-cv-2_5sq-4c-1m": "https://link.coupang.com.evil.com/a/fake",
+        }, "categories": {"smps": "javascript:alert(1)", "spd": "https://notcoupang.com/a/x"}}
+        os.environ["COUPANG_AFFILIATE_LINKS"] = json.dumps(bad)
+        cfg = server.ad_config()
+        self.assertEqual(cfg["affiliate_links"]["items"], {})
+        self.assertEqual(cfg["affiliate_links"]["categories"], {})
+        for path in (f"/item/{self.ITEM_ID}.md", "/compare/circuit-breaker.md", "/compare/smps.md"):
+            txt = self.client.get(path).text
+            self.assertNotIn("link.coupang.com", txt, path)
+            self.assertNotIn("affiliate_purchase_url", txt, path)
+            self.assertNotIn(COUPANG_DISCLOSURE_AI, txt, path)
+        # 망가진 JSON 도 무시하고 서버가 살아 있어야 한다
+        os.environ["COUPANG_AFFILIATE_LINKS"] = "{not-json"
+        self.assertEqual(server.ad_config()["affiliate_links"], {"items": {}, "categories": {}})
+        self.assertEqual(self.client.get(f"/item/{self.ITEM_ID}.md").status_code, 200)
+
+    def test_114_affiliate_links_json_in_ad_config_file(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as td:
+            cfg_path = Path(td) / "ad_config.json"
+            cfg_path.write_text(json.dumps({"coupang_affiliate_links": {
+                "items": {self.ITEM_ID: self.URL}, "categories": {"smps": self.URL_CAT}}}, ensure_ascii=False), encoding="utf-8")
+            with patch.object(server, "AD_CONFIG_FILE", cfg_path):
+                md = self.client.get(f"/item/{self.ITEM_ID}.md").text
+                self.assertIn(self.URL, md)
+                self.assertIn(COUPANG_DISCLOSURE_AI, md)
+                # 환경변수 COUPANG_AFFILIATE_LINKS 가 파일보다 우선한다
+                os.environ["COUPANG_AFFILIATE_LINKS"] = json.dumps({"items": {self.ITEM_ID2: self.URL}})
+                md2 = self.client.get(f"/item/{self.ITEM_ID}.md").text
+                self.assertNotIn(self.URL, md2)
+                md3 = self.client.get(f"/item/{self.ITEM_ID2}.md").text
+                self.assertIn(self.URL, md3)
+                # 평탄한 매핑(키: 품목 ID/카테고리 slug)도 허용한다
+                os.environ["COUPANG_AFFILIATE_LINKS"] = json.dumps({self.ITEM_ID: self.URL, "smps": self.URL_CAT})
+                self.assertIn(self.URL, self.client.get(f"/item/{self.ITEM_ID}.md").text)
+                self.assertIn(self.URL_CAT, self.client.get("/compare/smps.md").text)
 
 
 def tearDownModule():

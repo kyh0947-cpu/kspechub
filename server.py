@@ -23,7 +23,16 @@ from xml.sax.saxutils import escape as xml_escape
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
+from affiliate import (
+    COUPANG_DISCLOSURE_AI,
+    COUPANG_DISCLOSURE_HTML,
+    COUPANG_PARTNERS_ID_DEFAULT,
+    has_affiliate_links,
+    normalize_affiliate_links,
+    parse_affiliate_links_json,
+)
 from categories import CATEGORIES
+from guides import GUIDES, GUIDE_BY_SLUG
 from mcp_tools import SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION, handle_jsonrpc, mcp_well_known, TOOLS
 from normalizer import KST, iso, now_kst
 from render import (
@@ -33,6 +42,8 @@ from render import (
     item_markdown,
     render_about_html,
     render_compare_html,
+    render_guide_html,
+    render_guides_html,
     render_index_html,
     render_item_html,
     render_not_found_html,
@@ -109,7 +120,14 @@ def _normalize_adsense_client_id(raw: str) -> str:
 
 
 def ad_config() -> dict[str, Any]:
-    """광고 슬롯 설정. 반환: {"client_id": "ca-pub-…", "slot_id": "…", "enabled": bool}."""
+    """광고·제휴 설정.
+
+    반환:
+      - AdSense: client_id · slot_id · enabled
+      - 쿠팡파트너스 HTML 슬롯: coupang_banner_html · coupang_partners_id · coupang_active · coupang_disclosure
+      - 쿠팡파트너스 AI 표면 제휴 링크: affiliate_links {"items": {...}, "categories": {...}}
+    우선순위: 환경변수 > ad_config.json > 기본값(COUPANG_PARTNERS_ID_DEFAULT).
+    """
     cfg: dict[str, Any] = {}
     if AD_CONFIG_FILE.exists():
         try:
@@ -131,7 +149,36 @@ def ad_config() -> dict[str, Any]:
     slot = (os.environ.get("ADSENSE_SLOT_ID") or "").strip() or _pick(
         "slot_id", "adsense_slot_id", "ADSENSE_SLOT_ID")
     client = _normalize_adsense_client_id(client_raw)
-    return {"client_id": client, "slot_id": slot, "enabled": bool(client)}
+
+    # 쿠팡파트너스 HTML 슬롯 — 다이나믹 배너 HTML 은 환경변수 또는 ad_config.json 에서 읽는다.
+    banner = (os.environ.get("COUPANG_BANNER_HTML") or "").strip() or _pick(
+        "coupang_banner_html", "coupang_banner", "COUPANG_BANNER_HTML")
+    partners = (os.environ.get("COUPANG_PARTNERS_ID") or "").strip() or _pick(
+        "coupang_partners_id", "partners_id", "COUPANG_PARTNERS_ID") or COUPANG_PARTNERS_ID_DEFAULT
+
+    # AI 표면(.md · MCP) 제휴 링크 — 실제 등록된 https://link.coupang.com/... URL 만 통과한다.
+    env_links = os.environ.get("COUPANG_AFFILIATE_LINKS")
+    if env_links is not None and env_links.strip():
+        affiliate = parse_affiliate_links_json(env_links)
+    else:
+        affiliate = normalize_affiliate_links(
+            cfg.get("coupang_affiliate_links") or cfg.get("affiliate_links") or {})
+
+    return {
+        "client_id": client,
+        "slot_id": slot,
+        "enabled": bool(client),
+        "coupang_banner_html": banner,
+        "coupang_partners_id": partners,
+        "coupang_active": bool(banner or partners),
+        "coupang_disclosure": COUPANG_DISCLOSURE_HTML,
+        "affiliate_links": affiliate,
+    }
+
+
+def affiliate_links() -> dict[str, Any]:
+    """AI 표면(.md · MCP)에 넘길 제휴 링크 매핑. 미등록이면 빈 매핑."""
+    return ad_config()["affiliate_links"]
 
 
 def build_ads_txt() -> str:
@@ -226,6 +273,9 @@ def build_sitemap(base: str, store: Store) -> str:
     urls.append((f"{base}/llms.txt", db.generated_at[:10], "0.5"))
     urls.append((f"{base}/about", db.generated_at[:10], "0.4"))
     urls.append((f"{base}/privacy", db.generated_at[:10], "0.3"))
+    urls.append((f"{base}/guides", db.generated_at[:10], "0.6"))
+    for g in GUIDES:
+        urls.append((f"{base}/guides/{g['slug']}", g.get("updated_at") or db.generated_at[:10], "0.5"))
 
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -325,9 +375,10 @@ def build_llms_txt(base: str, store: Store) -> str:
 
 def build_llms_full(base: str, store: Store) -> str:
     parts = [build_llms_txt(base, store), "\n\n# 전체 비교표 (마크다운 미러 본문)\n"]
+    aff = affiliate_links()
     for slug in CATEGORIES:
         items = store.category_items(slug) or []
-        parts.append("\n\n---\n\n" + compare_markdown(slug, items, base))
+        parts.append("\n\n---\n\n" + compare_markdown(slug, items, base, affiliate=aff))
     return "".join(parts)
 
 
@@ -425,7 +476,8 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
         if items is None:
             return PlainTextResponse(f"# 404\n\n알 수 없는 카테고리: {category}\n사용 가능: {', '.join(CATEGORIES.keys())}\n",
                                      status_code=404, media_type="text/markdown; charset=utf-8")
-        return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(compare_markdown(category, items, base, affiliate=affiliate_links()),
+                                 media_type="text/markdown; charset=utf-8")
 
     @app.get("/compare/{category}")
     def compare(category: str, request: Request):
@@ -438,7 +490,8 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
                                          media_type="text/markdown; charset=utf-8")
             return HTMLResponse(render_not_found_html(f"알 수 없는 카테고리: {category}", base), status_code=404)
         if "text/markdown" in accept:
-            return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
+            return PlainTextResponse(compare_markdown(category, items, base, affiliate=affiliate_links()),
+                                     media_type="text/markdown; charset=utf-8")
         return HTMLResponse(render_compare_html(category, items, base, verification_meta=verification_meta(),
                                                ads=ad_config()))
 
@@ -450,7 +503,8 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
         if it is None:
             return PlainTextResponse(f"# 404\n\n알 수 없는 item_id: {item_id}\n", status_code=404,
                                      media_type="text/markdown; charset=utf-8")
-        return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(item_markdown(it, base, affiliate=affiliate_links()),
+                                 media_type="text/markdown; charset=utf-8")
 
     @app.get("/item/{item_id}")
     def item(item_id: str, request: Request):
@@ -463,7 +517,8 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
                                          media_type="text/markdown; charset=utf-8")
             return HTMLResponse(render_not_found_html(f"알 수 없는 item_id: {item_id}", base), status_code=404)
         if "text/markdown" in accept:
-            return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
+            return PlainTextResponse(item_markdown(it, base, affiliate=affiliate_links()),
+                                     media_type="text/markdown; charset=utf-8")
         return HTMLResponse(render_item_html(it, base, verification_meta=verification_meta(), ads=ad_config()))
 
     # ------------------------------ Push: 원격 MCP ------------------------------
@@ -483,7 +538,7 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
                 request.state.mcp_tool = params.get("name")
         elif isinstance(payload, list):
             request.state.mcp_method = "batch"
-        resp, status = handle_jsonrpc(payload, store.db(), base)
+        resp, status = handle_jsonrpc(payload, store.db(), base, affiliate=affiliate_links())
         if resp is None:
             return Response(status_code=202)
         return JSONResponse(resp, status_code=status)
@@ -502,6 +557,20 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
     def privacy(request: Request):
         base = _base_url(request, base_url_override)
         return HTMLResponse(render_privacy_html(base, verification_meta=verification_meta()))
+
+    # ------------------------------ 실무 가이드 (사람용 콘텐츠) ------------------------------
+    @app.get("/guides", response_class=HTMLResponse)
+    def guides_index(request: Request):
+        base = _base_url(request, base_url_override)
+        return HTMLResponse(render_guides_html(store.db().items, base, verification_meta=verification_meta()))
+
+    @app.get("/guides/{slug}", response_class=HTMLResponse)
+    def guide_detail(slug: str, request: Request):
+        base = _base_url(request, base_url_override)
+        html = render_guide_html(slug, store.db().items, base, verification_meta=verification_meta())
+        if html is None:
+            return HTMLResponse(render_not_found_html(f"알 수 없는 가이드: {slug}", base), status_code=404)
+        return HTMLResponse(html)
 
     # ------------------------------ 메타·정적 ------------------------------
     @app.get("/.well-known/mcp.json")

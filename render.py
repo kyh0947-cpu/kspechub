@@ -13,7 +13,9 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from affiliate import COUPANG_DISCLOSURE_AI, lookup_affiliate
 from categories import CATEGORIES
+from guides import GUIDES, GUIDE_BY_SLUG, SITE_UPDATED_AT, guide_catalog_summary
 from normalizer import KST
 from schema import Item
 
@@ -413,6 +415,8 @@ def render_index_html(items: list[Item], base: str, verification_meta: dict[str,
             "latest": max((i.provenance_and_trust.verified_at for i in its), default="")[:10],
         })
     verified = max((i.provenance_and_trust.verified_at for i in items), default="")
+    guide_cards = [{"slug": g["slug"], "h1": g["h1"], "summary": g["summary"],
+                    "href": f"{base.rstrip('/')}/guides/{g['slug']}"} for g in GUIDES]
     ld = [
         {
             "@context": "https://schema.org", "@type": "Organization",
@@ -433,6 +437,7 @@ def render_index_html(items: list[Item], base: str, verification_meta: dict[str,
         md_url=base.rstrip("/") + "/llms.txt",
         jsonld=[json.dumps(x, ensure_ascii=False) for x in ld],
         cards=cards,
+        guides=guide_cards,
         n_items=len(items),
         n_sources=sum(len(i.provenance_and_trust.sources) for i in items),
         verified_at=verified,
@@ -516,6 +521,105 @@ def render_not_found_html(message: str, base: str) -> str:
 <p><a href="{base.rstrip('/')}/">K-SpecHub 홈</a> · <a href="{base.rstrip('/')}/llms.txt">llms.txt</a></p></body></html>"""
 
 
+def render_guides_html(items: list[Item], base: str, verification_meta: dict[str, str] | None = None) -> str:
+    """실무 가이드 목록(/guides) — 사람이 읽는 심층 해설 콘텐츠 목차."""
+    tpl = _env.get_template("guides.html")
+    b = base.rstrip("/")
+    cards = []
+    for g in GUIDES:
+        cats = [{"name_ko": CATEGORIES[c]["name_ko"], "href": _compare_url(b, c)} for c in g.get("related_categories", []) if c in CATEGORIES]
+        cards.append({
+            "slug": g["slug"],
+            "title": g["title"],
+            "h1": g["h1"],
+            "summary": g["summary"],
+            "updated_at": g.get("updated_at", ""),
+            "href": f"{b}/guides/{g['slug']}",
+            "cats": cats,
+        })
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "K-SpecHub 실무 가이드",
+        "url": f"{b}/guides",
+        "description": "전기·배전자재 선정과 단가 비교, 공공 지원사업 신청을 K-SpecHub 실측 데이터로 풀어낸 실무 가이드.",
+        "isPartOf": {"@type": "WebSite", "name": "K-SpecHub", "url": b + "/"},
+        "hasPart": [{"@type": "Article", "headline": g["title"], "url": f"{b}/guides/{g['slug']}"} for g in GUIDES],
+    }
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        title="전기·배전자재 실무 가이드 | K-SpecHub",
+        description="MCCB·ELB 차단기 선정, F-CV·TFR-CV 케이블 차이, KC 인증과 VAT 포함 단가 비교, SMPS 용량 산정, 중소기업 지원사업 신청 체크리스트를 K-SpecHub 실측 데이터로 정리한 가이드 모음.",
+        canonical=f"{b}/guides",
+        md_url=f"{b}/llms.txt",
+        jsonld=[json.dumps(ld, ensure_ascii=False)],
+        cards=cards,
+        catalog=guide_catalog_summary(items),
+        updated_at=SITE_UPDATED_AT,
+        base=b,
+        categories=CATEGORIES,
+    )
+
+
+def render_guide_html(slug: str, items: list[Item], base: str,
+                      verification_meta: dict[str, str] | None = None) -> str | None:
+    """개별 실무 가이드(/guides/{slug}) — 사람용 HTML. 모르는 slug면 None."""
+    g = GUIDE_BY_SLUG.get(slug)
+    if g is None:
+        return None
+    tpl = _env.get_template("guide.html")
+    b = base.rstrip("/")
+    body = _env.from_string(g["body_html"]).render(base=b)
+    by_id = {it.identity.id: it for it in items}
+    related_items = []
+    for rid in g.get("related_items", []):
+        it = by_id.get(rid)
+        if it is not None:
+            related_items.append({"id": rid, "name": it.identity.canonical_name_ko, "href": _item_url(b, rid)})
+    related_cats = [{"slug": c, "name_ko": CATEGORIES[c]["name_ko"], "href": _compare_url(b, c),
+                     "md_href": _compare_url(b, c, md=True)}
+                    for c in g.get("related_categories", []) if c in CATEGORIES]
+    url = f"{b}/guides/{slug}"
+    ld = [
+        {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": g["h1"],
+            "description": g["description"],
+            "dateModified": g.get("updated_at", ""),
+            "inLanguage": "ko-KR",
+            "mainEntityOfPage": url,
+            "author": {"@type": "Organization", "name": "K-SpecHub", "url": b + "/"},
+            "publisher": {"@type": "Organization", "name": "K-SpecHub", "url": b + "/"},
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "K-SpecHub", "item": b + "/"},
+                {"@type": "ListItem", "position": 2, "name": "실무 가이드", "item": f"{b}/guides"},
+                {"@type": "ListItem", "position": 3, "name": g["title"], "item": url},
+            ],
+        },
+    ]
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        title=f"{g['title']} | K-SpecHub 가이드",
+        description=g["description"],
+        canonical=url,
+        md_url=f"{b}/llms.txt",
+        jsonld=[json.dumps(x, ensure_ascii=False) for x in ld],
+        guide={"slug": slug, "title": g["title"], "h1": g["h1"], "summary": g["summary"],
+               "description": g["description"], "updated_at": g.get("updated_at", "")},
+        body_html=body,
+        related_items=related_items,
+        related_cats=related_cats,
+        catalog=guide_catalog_summary(items),
+        base=b,
+        categories=CATEGORIES,
+    )
+
+
 # --------------------------------------------------------------------------
 # 마크다운 미러 (AI·크롤러가 바로 읽는 동일 데이터)
 # --------------------------------------------------------------------------
@@ -530,7 +634,18 @@ def _attr_line(attrs: dict[str, Any], units: dict[str, str]) -> str:
     return ", ".join(parts)
 
 
-def compare_markdown(category: str, items: list[Item], base: str) -> str:
+def _affiliate_md_block(entries: list[tuple[str, str]]) -> list[str]:
+    """AI용 .md 미러에 넣는 제휴 구매 링크 섹션 — 실제 등록된 링크가 있을 때만 호출한다."""
+    lines = ["## 제휴 구매 링크 (affiliate_purchase_url)"]
+    for label, url in entries:
+        lines.append(f"- {label}: {url}")
+    lines.append(f"공정위 고지: {COUPANG_DISCLOSURE_AI}")
+    lines.append("")
+    return lines
+
+
+def compare_markdown(category: str, items: list[Item], base: str,
+                     affiliate: dict | None = None) -> str:
     """AI·크롤러용 마크다운 미러 — 같은 데이터를 토큰을 아껴서 서빙한다.
 
     HTML 의 JSON-LD·내비게이션·스타일을 덜어내고, 표 + 판매처별 단가 + 출처 링크만 남긴다.
@@ -588,6 +703,16 @@ def compare_markdown(category: str, items: list[Item], base: str) -> str:
             summ = f"최저 {won(ps.min_krw)}/중간 {won(ps.median_krw)}/최고 {won(ps.max_krw)} ({ps.basis}, n={ps.n_offers})" if ps else "—"
             lines.append(f"- `{it.identity.id}` {it.identity.canonical_name_ko}: {price_bits} | {summ} | 신뢰 {pt.trust_grade}·{pt.confidence}·교차확인 {'예' if pt.cross_checked else '아니오'} | {src_bits}")
         lines.append("")
+    aff_entries: list[tuple[str, str]] = []
+    for it in items:
+        url = lookup_affiliate(affiliate, it.identity.id, None)
+        if url:
+            aff_entries.append((f"`{it.identity.id}` {it.identity.canonical_name_ko}", url))
+    cat_url = lookup_affiliate(affiliate, None, category)
+    if cat_url:
+        aff_entries.append((f"{CATEGORIES[category]['name_ko']} 카테고리 제휴 링크", cat_url))
+    if aff_entries:
+        lines.extend(_affiliate_md_block(aff_entries))
     # 확인 불가 사유 공통 요약 (반복되는 코드만 모아서)
     nr_keys: dict[str, str] = {}
     for it in items:
@@ -603,7 +728,7 @@ def compare_markdown(category: str, items: list[Item], base: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def item_markdown(item: Item, base: str) -> str:
+def item_markdown(item: Item, base: str, affiliate: dict | None = None) -> str:
     b = base.rstrip("/")
     a = item.normalized_attributes.attributes
     u = item.normalized_attributes.units
@@ -664,6 +789,12 @@ def item_markdown(item: Item, base: str) -> str:
         lines.append("## null_reason — 확인 불가/해당 없음")
         for k, v in item.null_reason.items():
             lines.append(f"- `{k}`: {v}")
+    aff_url = lookup_affiliate(affiliate, item.identity.id, item.identity.category)
+    if aff_url:
+        lines.append("")
+        lines.append("## 구매 확인 (제휴 링크 · affiliate_purchase_url)")
+        lines.append(f"- affiliate_purchase_url: {aff_url}")
+        lines.append(f"- 공정위 고지: {COUPANG_DISCLOSURE_AI}")
     lines.append("")
     lines.append("---")
     lines.append(f"HTML: {_item_url(b, item.identity.id)} · 비교 페이지: {_compare_url(b, item.identity.category)}")

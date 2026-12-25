@@ -2,6 +2,8 @@
    - ads.enabled + ads.slot_id : AdSense <ins class="adsbygoogle"> 슬롯
    - ads.enabled (슬롯 ID 없음): Auto Ads 스크립트만 출력되고 안내 박스 표시
    - 미설정                        : 레이아웃 검증용 "광고·제휴 안내" 플레이스홀더
+   - ads.coupang_active            : 중간 슬롯 아래 쿠팡파트너스 제휴 배너 + 공정위 필수 고지
+     (배너 HTML 이 비어 있으면 고지 문구만 깔끔하게 출력 — COUPANG_BANNER_HTML 설정 시 자동 렌더링)
    .md 미러 · /mcp · /llms.txt · /stats 에서는 절대 포함하지 않는다. #}
 {% if ads and ads.enabled and ads.slot_id %}
 <aside class="ad-slot" aria-label="광고">
@@ -23,5 +25,14 @@
 <aside class="ad-slot ad-placeholder" aria-label="광고 안내">
   <span class="ad-label">광고·제휴 안내</span>
   <p>이 영역은 광고·파트너십 슬롯입니다. 한국 전기·배전자재 공급사 및 관련 서비스의 광고·제휴 문의를 받고 있습니다. (광고 게재 설정 전 안내 영역)</p>
+</aside>
+{% endif %}
+{% if ad_slot_pos == 'mid' and ads and ads.coupang_active %}
+<aside class="ad-slot partner-slot" aria-label="쿠팡 파트너스 제휴">
+  <span class="ad-label">제휴 · 쿠팡 파트너스</span>
+  {% if ads.coupang_banner_html %}
+  <div class="partner-banner">{{ ads.coupang_banner_html | safe }}</div>
+  {% endif %}
+  <p class="disclosure">{{ ads.coupang_disclosure }}</p>
 </aside>
 {% endif %}

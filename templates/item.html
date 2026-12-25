@@ -79,7 +79,7 @@
 </dl>
 {% endif %}
 
-{% include "_ad_slot.html" %}
+{% set ad_slot_pos = 'mid' %}{% include "_ad_slot.html" %}
 
 <h2>출처·검증·신선도 (provenance_and_trust)</h2>
 <p class="meta">
@@ -119,5 +119,5 @@
 </table>
 {% endif %}
 
-{% include "_ad_slot.html" %}
+{% set ad_slot_pos = 'bottom' %}{% include "_ad_slot.html" %}
 {% endblock %}

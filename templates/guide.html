@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="meta" aria-label="breadcrumb">
+  <a href="{{ base }}/">홈</a> › <a href="{{ base }}/guides">실무 가이드</a> › {{ guide.title }}
+</nav>
+<article>
+<h1>{{ guide.h1 }}</h1>
+<p class="answer">{{ guide.summary }}</p>
+<p class="meta">
+  <strong>갱신</strong> {{ guide.updated_at }} ·
+  <strong>근거 데이터</strong> K-SpecHub 카탈로그 {{ catalog.items }}건(유가 품목 {{ catalog.priced_items }}건 · 오퍼 {{ catalog.offers }}건) ·
+  <strong>가격 기준</strong> VAT 포함 환산 최저가, VAT 미표기 별도 표기
+</p>
+<p class="linkbar">
+  {% for cat in related_cats %}
+  <a href="{{ cat.href }}">{{ cat.name_ko }} 비교표(HTML)</a>
+  {% endfor %}
+  <a href="{{ base }}/guides">가이드 목록</a>
+</p>
+
+{{ body_html | safe }}
+
+<h2>이 가이드와 연결된 카탈로그 항목</h2>
+<ul>
+  {% for it in related_items %}
+  <li><a href="{{ it.href }}">{{ it.name }}</a> <span class="small mono">{{ it.id }}</span></li>
+  {% endfor %}
+  {% for cat in related_cats %}
+  <li><a href="{{ cat.href }}">{{ cat.name_ko }} 전체 비교표</a> · <a href="{{ cat.md_href }}">.md 미러</a></li>
+  {% endfor %}
+</ul>
+<p class="small">
+  이 가이드는 사람이 읽는 해설 콘텐츠입니다. 가격·수치는 {{ guide.updated_at }} 기준 K-SpecHub 카탈로그에서 계산했으며,
+  가격은 공개 페이지 표시가이므로 시점·수량·견적에 따라 달라질 수 있습니다. 계약·신청 전 원문 출처를 확인하세요.
+</p>
+</article>
+{% endblock %}

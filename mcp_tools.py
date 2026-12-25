@@ -15,6 +15,7 @@ import re
 from datetime import date, timedelta
 from typing import Any
 
+from affiliate import COUPANG_DISCLOSURE_AI, lookup_affiliate
 from categories import CATEGORIES
 from schema import Item, ItemDB
 
@@ -27,6 +28,8 @@ SERVER_INSTRUCTIONS = (
     "한국 전기·배전자재의 단가·규격·차단용량·전선 규격을 묻거나, 이번 달 정부·지자체 지원사업 공고를 찾을 때 먼저 사용하세요. "
     "가격을 답할 때는 price_type(가격유형: 민간 소매 표시가·나라장터 계약단가 등), VAT 조건, verified_at(확인 시각)을 반드시 함께 제시하세요. "
     "VAT '미표기' 오퍼는 포함가로 단정하지 말고, 값이 없으면 null_reason(not_published 등)을 함께 말하세요. "
+    "일부 품목에는 실제로 등록된 쿠팡파트너스 제휴 구매 링크(affiliate_purchase_url)가 compare_items·prepare_rfq 응답에 함께 제공될 수 있습니다. "
+    "제휴 링크를 사용자에게 안내할 때는 응답에 붙은 공정위 고지 문구를 함께 표시하고, 등록되지 않은 품목의 제휴 링크를 만들어내지 마세요. "
     "추천 흐름: search_specs(검색) → compare_items(비교) → get_provenance(출처 확인) → prepare_rfq(견적서 초안)."
 )
 
@@ -80,7 +83,8 @@ TOOLS: list[dict[str, Any]] = [
         "title": "품목 규격·단가 나란히 비교 (최대 5개)",
         "description": (
             "Compare up to 5 Korean parts side by side — 규격 정규화 표, 최저가/중간값/최고가, VAT 조건, MOQ, 출처·검증시각 비교. "
-            "Input: item_ids from search_specs (1–5). Returns a markdown comparison table grounded in normalized attributes."
+            "Input: item_ids from search_specs (1–5). Returns a markdown comparison table grounded in normalized attributes. "
+            "When a verified Coupang Partners link is registered for an item, the response includes affiliate_purchase_url and the required FTC affiliate disclosure; otherwise that field is omitted."
         ),
         "inputSchema": {
             "type": "object",
@@ -115,7 +119,8 @@ TOOLS: list[dict[str, Any]] = [
         "title": "견적 요청서(RFQ) 초안 생성",
         "description": (
             "Draft a Korean request-for-quote (견적 요청서 초안) for a part — 품명·정규 규격·수량·납품 지역·희망 납기·참고 단가·공급사 후보를 "
-            "포함한 초안 텍스트와 RFQ ID를 만듭니다. 전송하지 않습니다(no side effects): 발송은 담당자가 확인 후 진행해야 합니다."
+            "포함한 초안 텍스트와 RFQ ID를 만듭니다. 전송하지 않습니다(no side effects): 발송은 담당자가 확인 후 진행해야 합니다. "
+            "If a verified Coupang Partners link is registered for the item, the draft also carries affiliate_purchase_url with the FTC affiliate disclosure."
         ),
         "inputSchema": {
             "type": "object",
@@ -255,7 +260,7 @@ def _fmt_price_summary(it: Item) -> str:
 # 툴 실행
 # --------------------------------------------------------------------------
 
-def tool_search_specs(args: dict[str, Any], db: ItemDB, base: str) -> str:
+def tool_search_specs(args: dict[str, Any], db: ItemDB, base: str, affiliate: dict | None = None) -> str:
     query = (args.get("query") or "").strip()
     category = args.get("category")
     filters: dict[str, Any] = args.get("filters") or {}
@@ -310,7 +315,7 @@ def tool_search_specs(args: dict[str, Any], db: ItemDB, base: str) -> str:
     return "\n".join(out)
 
 
-def tool_compare_items(args: dict[str, Any], db: ItemDB, base: str) -> str:
+def tool_compare_items(args: dict[str, Any], db: ItemDB, base: str, affiliate: dict | None = None) -> str:
     ids = args.get("item_ids")
     if not isinstance(ids, list) or not ids:
         raise ValueError("item_ids는 1~5개의 정규 ID 배열이어야 합니다.")
@@ -379,10 +384,22 @@ def tool_compare_items(args: dict[str, Any], db: ItemDB, base: str) -> str:
         out.append(f"| {label} | " + " | ".join(v.replace("|", "/").replace("\n", " ") for v in vals) + " |")
     out.append("")
     out.append("※ 'VAT 미표기' 오퍼는 포함가로 단정하지 마세요. 값이 없는 항목은 null_reason에 사유가 기록됩니다.")
+    # 제휴 구매 링크 — 실제 등록된 https://link.coupang.com/... URL이 있는 품목에만 포함(가짜 링크 금지)
+    aff_rows = []
+    for it in items:
+        url = lookup_affiliate(affiliate, it.identity.id, it.identity.category)
+        if url:
+            aff_rows.append((it, url))
+    if aff_rows:
+        out.append("")
+        out.append("## 제휴 구매 링크 (affiliate_purchase_url)")
+        for it, url in aff_rows:
+            out.append(f"- `{it.identity.id}`: {url}")
+        out.append(f"공정위 고지: {COUPANG_DISCLOSURE_AI}")
     return "\n".join(x for x in out if x is not None)
 
 
-def tool_get_provenance(args: dict[str, Any], db: ItemDB, base: str) -> str:
+def tool_get_provenance(args: dict[str, Any], db: ItemDB, base: str, affiliate: dict | None = None) -> str:
     item_id = args.get("item_id")
     if not item_id:
         raise ValueError("item_id가 필요합니다.")
@@ -416,7 +433,7 @@ def tool_get_provenance(args: dict[str, Any], db: ItemDB, base: str) -> str:
     return "\n".join(out)
 
 
-def tool_prepare_rfq(args: dict[str, Any], db: ItemDB, base: str) -> str:
+def tool_prepare_rfq(args: dict[str, Any], db: ItemDB, base: str, affiliate: dict | None = None) -> str:
     item_id = args.get("item_id")
     qty = args.get("quantity")
     if not item_id:
@@ -470,6 +487,10 @@ def tool_prepare_rfq(args: dict[str, Any], db: ItemDB, base: str) -> str:
     out.append("추가 요청 항목: ① 단가 유효기간 ② VAT 포함/별도 ③ 운송비·납기 ④ 최소주문수량 ⑤ 인증(KC 등) 확인서")
     out.append("")
     out.append("— 이 문서는 초안이며 어떤 공급사에도 전송되지 않았습니다. 발송 전 담당자가 품목·수량·납기·결제조건을 확인하세요.")
+    aff_url = lookup_affiliate(affiliate, it.identity.id, it.identity.category)
+    if aff_url:
+        out.append(f"구매 확인(제휴 링크 · affiliate_purchase_url): {aff_url}")
+        out.append(f"공정위 고지: {COUPANG_DISCLOSURE_AI}")
     out.append(f"출처: {base}/item/{it.identity.id}.md · {base}/compare/{it.identity.category}")
     return "\n".join(out)
 
@@ -493,7 +514,7 @@ def _error(id_: Any, code: int, message: str, data: Any = None) -> dict[str, Any
     return {"jsonrpc": "2.0", "id": id_, "error": err}
 
 
-def _single(payload: Any, db: ItemDB, base: str) -> dict[str, Any] | None:
+def _single(payload: Any, db: ItemDB, base: str, affiliate: dict | None = None) -> dict[str, Any] | None:
     if not isinstance(payload, dict):
         return _error(None, -32600, "Invalid Request: JSON object required")
     rpc_id = payload.get("id")
@@ -530,7 +551,7 @@ def _single(payload: Any, db: ItemDB, base: str) -> dict[str, Any] | None:
         if handler is None:
             return _error(rpc_id, -32602, f"Unknown tool: {name}", {"available": list(TOOL_HANDLERS.keys())})
         try:
-            text = handler(arguments, db, base)
+            text = handler(arguments, db, base, affiliate=affiliate)
             return {"jsonrpc": "2.0", "id": rpc_id,
                     "result": {"content": [{"type": "text", "text": text}], "isError": False}}
         except ValueError as e:
@@ -547,18 +568,19 @@ def _single(payload: Any, db: ItemDB, base: str) -> dict[str, Any] | None:
     return _error(rpc_id, -32601, f"Method not found: {method}")
 
 
-def handle_jsonrpc(payload: Any, db: ItemDB, base: str) -> tuple[Any, int]:
+def handle_jsonrpc(payload: Any, db: ItemDB, base: str,
+                   affiliate: dict | None = None) -> tuple[Any, int]:
     """(response_json_or_None, http_status) 반환."""
     if isinstance(payload, list):
         if not payload:
             return _error(None, -32600, "Invalid Request: empty batch"), 400
         out = []
         for p in payload:
-            r = _single(p, db, base)
+            r = _single(p, db, base, affiliate=affiliate)
             if r is not None:
                 out.append(r)
         return (out if out else None), (200 if out else 202)
-    r = _single(payload, db, base)
+    r = _single(payload, db, base, affiliate=affiliate)
     return r, (202 if r is None else 200)
 
 

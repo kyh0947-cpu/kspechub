@@ -27,3 +27,13 @@ services:
         value: "3.12.7"
       - key: G2B_SERVICE_KEY
         sync: false   # (선택) 공공데이터포털 조달청 OpenAPI 인증키 — 없으면 공개 페이지 수집만 동작
+      - key: ADSENSE_CLIENT_ID
+        sync: false   # (선택) Google AdSense 게시자 ID (ca-pub-...) — 사람용 HTML 에만 출력
+      - key: ADSENSE_SLOT_ID
+        sync: false   # (선택) AdSense 광고 슬롯 ID
+      - key: COUPANG_PARTNERS_ID
+        value: "AF2767320"   # 쿠팡파트너스 파트너 ID — 제휴 슬롯 활성화 및 공정위 고지 자동 출력
+      - key: COUPANG_BANNER_HTML
+        sync: false   # (선택) 쿠팡파트너스 다이나믹 배너 HTML — 사람용 HTML 슬롯에만 렌더링
+      - key: COUPANG_AFFILIATE_LINKS
+        sync: false   # (선택) JSON: {"items":{item_id:url},"categories":{slug:url}} — 실제 link.coupang.com URL 만 허용

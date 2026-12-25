@@ -47,7 +47,7 @@ curl -s 'http://127.0.0.1:8000/stats?format=json&days=7'
 ```
 
 ```bash
-# 테스트 (63개)
+# 테스트 (80개)
 python3 -m unittest tests.test_mvp -v
 
 # 데이터 재수집 (실시간 네트워크 → data/items.json 갱신)
@@ -229,6 +229,19 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 
 > Render 대시보드에서 `ADSENSE_CLIENT_ID` · `ADSENSE_SLOT_ID` 환경변수를 넣으면 재배포 없이도 다음 요청부터 슬롯이 활성화됩니다(환경변수 변경 시 Render는 자동 재배포).
 
+### ⑦ 쿠팡파트너스 제휴 슬롯·공정위 고지 · 실무 가이드 `/guides` · AI 제휴 구매 링크 (2026-12-25 추가)
+
+| 항목 | 구현 |
+|---|---|
+| 쿠팡파트너스 HTML 슬롯 (`affiliate.py` · `_ad_slot.html`) | 환경변수 `COUPANG_BANNER_HTML`(다이나믹 배너 HTML) > `ad_config.json` 의 `coupang_banner_html`. 설정 시 `/compare/*` · `/item/*` 의 중간 슬롯 아래에 `<div class="partner-banner">` 로 1회 렌더링. 비어 있어도 중꺽한 제휴 카드가 하단 고지 문구만 출력하고, 배너 코드를 넣으면 자동으로 채워짐 |
+| 공정위 필수 고지 | 배너 또는 `COUPANG_PARTNERS_ID`(기본값 `AF2767320`, 환경변수·ad_config.json 으로 변경 가능) 가 활성화되면 슬롯 하단에 「이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.」 를 정확히 자동 출력 |
+| AI 표면 제휴 구매 링크 | `COUPANG_AFFILIATE_LINKS`(JSON 환경변수) 또는 `ad_config.json` 의 `coupang_affiliate_links` 에 `item_id` · `category` 일 제휴 URL(`https://link.coupang.com/...` **만 허용**)을 등록하면 `.md` 미러(`/item/*.md` · `/compare/*.md`) · MCP `compare_items` · `prepare_rfq` 응답에 `affiliate_purchase_url` 과 공정위 고지(「쿠팡 파트너스 활동의 일환으로 일정액의 수수료를 제공받을 수 있습니다.」)를 포함. 미등록 품목은 필드 생략 — 가짜 URL 생성 금지. http·사칭 도메인·잘못된 JSON 은 버림 |
+| AI 표면 광고 미오염 | `.md` · `/mcp` · `/llms.txt` · `/llms-full.txt` · `/robots.txt` · `/stats` 에 AdSense `<script>`·`<ins>`·쿠팡 배너 `iframe` 0건 유지 |
+| 실무 가이드 `/guides` | `guides.py` 에 1,500자 이상 칼럼 5편: MCCB vs ELB 선정 기준 · CV/F-CV/TFR-CV 케이블 차이 · KS/KC 인증 및 부가세 포함 단가 비교 · SMPS 용량 산정·안전율 · 중소기업 고효율 설비·전력기금 지원사업 체크리스트. 모든 수치는 `data/items.json` 실측(2026-12-25)이고, 카탈로그에 없는 인증·지원금액은 `not_published` 로 명시. `/guides` 목록·`/guides/{slug}` HTML + JSON-LD, `base.html` 네비·푸터·홈 카드·`sitemap.xml` 에 추가 |
+| 테스트 | `TestCoupangAndGuides` (배너+공정위 고지, 기본 파트너 ID, ad_config.json 폴백·환경변수 우선, AI 표면 미오염, 가이드 200·1,500자·사이트맵·네비, 제휴 링크 .md·MCP 포함/미설정 시 부재, 잘못된 URL·JSON 차단) |
+
+> 제휴 링크 예시: `COUPANG_AFFILIATE_LINKS='{"items":{"kspec:kr:breaker:...":"https://link.coupang.com/a/..."},"categories":{"smps":"https://link.coupang.com/a/..."}}'` — 평탄한 매핑(`{"kspec:kr:...":"https://...","smps":"https://..."}`)도 허용됩니다.
+
 ---
 
 ## 3. 프로젝트 구조
@@ -241,10 +254,12 @@ ai-hub-mvp/
 ├─ normalizer.py        # 규격 파서·단위 정규화·정규 ID·오퍼 병합·VAT 환산·가격 요약·신선도·null_reason
 ├─ collector.py         # 실측 수집기 (httpx+BeautifulSoup, 64 페이지, data/cache 스냅샷, --offline)
 ├─ stats.py             # 유입 통계 — 봇 분류·SQLite 로깅·집계 (IP/UA 원문 미저장)
-├─ render.py            # SSR HTML(Jinja2)·마크다운 미러·JSON-LD·/stats HTML
-├─ server.py            # FastAPI: /compare /item /mcp /stats /robots.txt /sitemap.xml /llms.txt /.well-known/mcp.json /data/* · 요청 로거 · 소유확인 메타
+├─ affiliate.py         # 쿠팡파트너스 설정 도우미 — 공정위 고지·제휴 URL 검증·매핑 정규화
+├─ guides.py            # 실무 가이드(/guides/*) 5편 본문 — 카탈로그 실측 수치 기반 해설
+├─ render.py            # SSR HTML(Jinja2)·마크다운 미러·JSON-LD·/stats HTML·/guides HTML
+├─ server.py            # FastAPI: /compare /item /mcp /stats /guides /robots.txt /sitemap.xml /llms.txt /.well-known/mcp.json /data/* · 요청 로거 · 소유확인 메타
 ├─ mcp_tools.py         # MCP 툴 4종 + JSON-RPC 2.0 처리 + 서버 카드
-├─ templates/           # base.html · index.html · compare.html · item.html · stats.html
+├─ templates/           # base.html · index.html · compare.html · item.html · stats.html · guides.html · guide.html · about.html · privacy.html · _ad_slot.html · _ad_style.html
 ├─ Dockerfile · .dockerignore · render.yaml · requirements.txt   # 컨테이너·Render 무료 배포 (PORT 환경변수 1커맨드 기동)
 ├─ configure_domain.py  # 도메인·GitHub 계정 placeholder 일괄 치환(dry-run/--apply/--check) — domain_config.json 에 적용 기록
 ├─ indexnow_ping.py · indexnow.json   # IndexNow dry-run/라이브 제출 + 소유확인 키
