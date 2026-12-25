@@ -397,8 +397,8 @@ class TestColdStart(Base):
         desc = server_json["description"]
         self.assertIn("Compare Korea electrical material prices, KS/KC specs & public grants", desc)
         self.assertIn("한국 전기·배전자재 단가·규격·지원사업 비교", desc)
-        for kw in ("전기자재", "배선용차단기", "MCCB", "SMPS", "단자대", "분전함", "정부지원사업", "단가 비교", "B2B 견적 RFQ"):
-            self.assertIn(kw, desc, f"server.json description 에 '{kw}' 누락")
+        # 공식 MCP Registry 심사(2026-12-25): description은 100자 이하로 유지 (현재 96자)
+        self.assertLessEqual(len(desc), 100, f"server.json description 은 100자 이하 (현재 {len(desc)}자)")
         cfg = json.loads((man / "install" / "mcp_config.json").read_text(encoding="utf-8"))
         self.assertIn("kspechub", cfg["mcpServers"])
         dl = (man / "install" / "cursor_deeplink.txt").read_text(encoding="utf-8").strip()

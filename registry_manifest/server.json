@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kyh0947-cpu/kspechub",
   "title": "K-SpecHub — Korea Electrical Specs, Prices & Public Grants (한국 전기자재·지원사업)",
-  "description": "Compare Korea electrical material prices, KS/KC specs & public grants (한국 전기·배전자재 단가·규격·지원사업 비교) — 전기자재·배선용차단기(MCCB)·누전차단기(ELB/RCCB)·전선(CV/F-CV/TFR-CV)·SMPS·단자대·분전함·전자접촉기·EOCR·릴레이/타이머·인버터·서지보호기(SPD)·정부지원사업 공고 단가 비교, B2B 견적 RFQ 초안.",
+  "description": "Compare Korea electrical material prices, KS/KC specs & public grants (한국 전기·배전자재 단가·규격·지원사업 비교)",
   "repository": {
     "url": "https://github.com/kyh0947-cpu/kspechub",
     "source": "github"
