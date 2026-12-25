@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="meta" aria-label="breadcrumb">
+  <a href="{{ base }}/">홈</a> › <a href="{{ base }}/compare/{{ item.identity.category }}">{{ meta.name_ko }}</a> › {{ item.identity.canonical_name_ko }}
+</nav>
+<h1>{{ item.identity.canonical_name_ko }}</h1>
+<p class="answer">{{ item.identity.canonical_name_ko }} — {{ item.normalized_attributes.spec_summary_ko }}.
+   마지막 확인 {{ verified_date }} · 신뢰등급 {{ prov.trust_grade }} · 정규 ID <code>{{ item.identity.id }}</code></p>
+<p class="linkbar">
+  <a href="{{ md_url }}">마크다운 미러(.md)</a>
+  <a href="{{ base }}/compare/{{ item.identity.category }}">같은 카테고리 비교표</a>
+  <a href="{{ base }}/data/items.json">전체 JSON</a>
+</p>
+
+<h2>정규화 규격 (normalized_attributes)</h2>
+<dl class="attrs">
+  <dt>규격 요약</dt><dd>{{ item.normalized_attributes.spec_summary_ko }}</dd>
+  <dt>카테고리</dt><dd>{{ item.identity.category_path | join(' › ') }} (<code>{{ item.identity.category }}</code>)</dd>
+  <dt>브랜드</dt><dd>{{ item.identity.brand or '—' }}</dd>
+  <dt>모델(MPN)</dt><dd class="mono">{{ item.identity.mpn or '—' }}</dd>
+  {% if item.identity.name_en %}<dt>영문명</dt><dd>{{ item.identity.name_en }}</dd>{% endif %}
+  {% if item.identity.aliases %}<dt>별칭</dt><dd>{{ item.identity.aliases | join(', ') }}</dd>{% endif %}
+  {% for k, v in attr.items() %}
+    {% if v is not none %}
+    <dt class="mono">{{ k }}</dt><dd>{{ v }}{% if k in units %} {{ units[k] }}{% endif %}</dd>
+    {% endif %}
+  {% endfor %}
+  {% for k, v in item.identity.identifiers.items() %}{% if v %}
+    <dt class="mono">{{ k }}</dt><dd class="mono">{{ v }}</dd>
+  {% endif %}{% endfor %}
+</dl>
+
+{% if offers %}
+<h2>판매처·단가 (offers)</h2>
+<table>
+  <thead>
+    <tr><th>판매처</th><th>표시가</th><th>VAT</th><th>가격유형</th><th>단위</th><th>MOQ</th><th>재고</th><th>확인</th><th>출처</th></tr>
+  </thead>
+  <tbody>
+  {% for o in offers %}
+    <tr>
+      <td>{{ o.supplier_name }}</td>
+      <td class="num">{{ '{:,}'.format(o.price_krw) }}원</td>
+      <td>{% if o.vat_included is true %}포함{% elif o.vat_included is false %}별도 → {{ '{:,}'.format(o.price_krw_vat_incl) }}원{% else %}미표기{% endif %}</td>
+      <td>{{ price_type_ko[o.price_type] }}</td>
+      <td>{{ o.unit }}</td>
+      <td>{{ o.moq if o.moq is not none else '—' }}</td>
+      <td>{{ stock_ko[o.stock_status] }}</td>
+      <td class="mono">{{ o.verified_at[:10] }}</td>
+      <td><a href="{{ o.source_url }}" rel="nofollow noopener">원문</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if ps %}
+<p class="meta">
+  <strong>가격 요약</strong> 최저 {{ '{:,}'.format(ps.min_krw) if ps.min_krw is not none else '—' }}원 /
+  중간 {{ '{:,}'.format(ps.median_krw) if ps.median_krw is not none else '—' }}원 /
+  최고 {{ '{:,}'.format(ps.max_krw) if ps.max_krw is not none else '—' }}원 ·
+  오퍼 {{ ps.n_offers }}개 · 기준 <code>{{ ps.basis }}</code> · 분산 {{ ps.spread_pct }}% · 비교가능 {{ ps.comparable }}
+</p>
+{% endif %}
+{% endif %}
+
+{% if item.identity.category == 'gov-support' %}
+<h2>공고 정보</h2>
+<dl class="attrs">
+  <dt>분야</dt><dd>{{ attr.field or '—' }}</dd>
+  <dt>소관부처</dt><dd>{{ attr.ministry or '—' }}</dd>
+  <dt>수행기관</dt><dd>{{ attr.implementing_agency or '—' }}</dd>
+  <dt>접수기간</dt><dd class="mono">{{ attr.application_period or '—' }} ({{ attr.d_day or '—' }})</dd>
+  <dt>게시일</dt><dd class="mono">{{ attr.posted_date or '—' }}</dd>
+  <dt>신청방법</dt><dd>{{ attr.application_method or '—' }}</dd>
+  <dt>문의처</dt><dd>{{ attr.contact or '—' }}</dd>
+  {% if attr.target %}<dt>지원대상</dt><dd>{{ attr.target }}</dd>{% endif %}
+  {% if attr.support_summary %}<dt>지원내용</dt><dd>{{ attr.support_summary }}</dd>{% endif %}
+  {% if attr.notice_no %}<dt>공고번호</dt><dd>{{ attr.notice_no }}</dd>{% endif %}
+</dl>
+{% endif %}
+
+<h2>출처·검증·신선도 (provenance_and_trust)</h2>
+<p class="meta">
+  <span class="badge">{{ trust_ko[prov.trust_grade] }}</span>
+  <strong>confidence</strong> {{ prov.confidence }} ·
+  <strong>교차확인</strong> {{ '예' if prov.cross_checked else '아니오' }} ·
+  <strong>verified_at</strong> {{ prov.verified_at }} ·
+  <strong>stale_after</strong> {{ prov.stale_after_days }}일 ·
+  <strong>현재 stale</strong> {{ '예' if prov.is_stale else '아니오' }}
+</p>
+<table>
+  <thead><tr><th>필드</th><th>출처</th><th>URL</th><th>등급</th><th>수집시각</th><th>snapshot sha256</th></tr></thead>
+  <tbody>
+  {% for s in prov.sources %}
+    <tr>
+      <td>{{ s.field }}</td>
+      <td>{{ s.source_name }}</td>
+      <td><a href="{{ s.url }}" rel="nofollow noopener">{{ s.url[:70] }}{% if s.url|length > 70 %}…{% endif %}</a></td>
+      <td>{{ s.trust_grade }}</td>
+      <td class="mono">{{ s.retrieved_at }}</td>
+      <td class="mono small">{{ s.snapshot_sha256[:16] if s.snapshot_sha256 else '—' }}…</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if item.null_reason %}
+<h2>확인 불가·해당 없음 (null_reason)</h2>
+<p class="small">값이 없는 항목은 0/빈 값이 아니라 사유 코드와 함께 기록됩니다.</p>
+<table>
+  <thead><tr><th>필드</th><th>사유</th></tr></thead>
+  <tbody>
+  {% for k, v in item.null_reason.items() %}
+    <tr><td class="mono">{{ k }}</td><td>{{ v }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

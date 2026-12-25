@@ -1,0 +1,414 @@
+"""K-SpecHub MVP v0.1 — FastAPI 서버 (Pull HTML/MD + Push MCP 3표면 동시 렌더링).
+
+실행:
+    uvicorn server:app --host 127.0.0.1 --port 8000
+    (또는 python server.py)
+
+표면:
+- Pull : GET /compare/{category} (+ .md, Accept: text/markdown), GET /item/{id} (+ .md)
+- Push : POST /mcp (JSON-RPC 2.0, 무인증·읽기 전용) — search_specs · compare_items · get_provenance · prepare_rfq
+- 콜드스타트: /robots.txt · /sitemap.xml · /llms.txt · /.well-known/mcp.json · /data/items.json · /{indexnow_key}.txt
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from xml.sax.saxutils import escape as xml_escape
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+
+from categories import CATEGORIES
+from mcp_tools import SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION, handle_jsonrpc, mcp_well_known, TOOLS
+from normalizer import KST, iso, now_kst
+from render import (
+    TRUST_GRADE_KO,
+    answer_sentence,
+    compare_markdown,
+    item_markdown,
+    render_compare_html,
+    render_index_html,
+    render_item_html,
+    render_not_found_html,
+)
+from schema import Item, ItemDB
+
+ROOT = Path(__file__).resolve().parent
+DATA_FILE = ROOT / "data" / "items.json"
+INDEXNOW_FILE = ROOT / "indexnow.json"
+LOG_FILE = ROOT / "logs" / "requests.jsonl"
+
+
+# --------------------------------------------------------------------------
+# 데이터 로딩
+# --------------------------------------------------------------------------
+
+class Store:
+    def __init__(self, data_file: Path = DATA_FILE):
+        self.data_file = data_file
+        self._mtime: float | None = None
+        self._db: ItemDB | None = None
+        self._by_id: dict[str, Item] = {}
+        self._by_cat: dict[str, list[Item]] = {}
+
+    def db(self) -> ItemDB:
+        mtime = self.data_file.stat().st_mtime
+        if self._db is None or self._mtime != mtime:
+            self._db = ItemDB.model_validate_json(self.data_file.read_text(encoding="utf-8"))
+            self._by_id = {it.identity.id: it for it in self._db.items}
+            self._by_cat = {}
+            for it in self._db.items:
+                self._by_cat.setdefault(it.identity.category, []).append(it)
+            self._mtime = mtime
+        return self._db
+
+    def item(self, item_id: str) -> Item | None:
+        self.db()
+        return self._by_id.get(item_id)
+
+    def category_items(self, category: str) -> list[Item] | None:
+        self.db()
+        if category not in CATEGORIES:
+            return None
+        return self._by_cat.get(category, [])
+
+
+def _load_indexnow() -> dict[str, Any]:
+    if INDEXNOW_FILE.exists():
+        return json.loads(INDEXNOW_FILE.read_text(encoding="utf-8"))
+    return {}
+
+
+# --------------------------------------------------------------------------
+# llms.txt / robots.txt / sitemap.xml
+# --------------------------------------------------------------------------
+
+def build_robots(base: str) -> str:
+    ai_bots = [
+        "OAI-SearchBot", "ChatGPT-User", "GPTBot",
+        "PerplexityBot", "Perplexity-User",
+        "Claude-SearchBot", "ClaudeBot", "Claude-User",
+        "Googlebot", "Google-Extended",
+        "Yeti", "Bingbot", "Daumoa", "Applebot", "Bravebot",
+    ]
+    lines = ["# K-SpecHub robots.txt — AI 검색엔진·에이전트 크롤러 명시적 허용 (MVP v0.1)", ""]
+    for b in ai_bots:
+        lines += [f"User-agent: {b}", "Allow: /", ""]
+    lines += ["User-agent: *", "Allow: /", "", f"Sitemap: {base}/sitemap.xml", ""]
+    return "\n".join(lines)
+
+
+def build_sitemap(base: str, store: Store) -> str:
+    db = store.db()
+    urls: list[tuple[str, str, str]] = [(f"{base}/", db.items[0].updated_at[:10] if db.items else "", "1.0")]
+    for slug in CATEGORIES:
+        items = store.category_items(slug) or []
+        lastmod = max((it.provenance_and_trust.verified_at[:10] for it in items), default="")
+        urls.append((f"{base}/compare/{slug}", lastmod, "0.8"))
+        urls.append((f"{base}/compare/{slug}.md", lastmod, "0.7"))
+    for it in db.items:
+        lastmod = it.provenance_and_trust.verified_at[:10]
+        urls.append((f"{base}/item/{it.identity.id}", lastmod, "0.6"))
+        urls.append((f"{base}/item/{it.identity.id}.md", lastmod, "0.5"))
+    urls.append((f"{base}/llms.txt", db.generated_at[:10], "0.5"))
+
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, lastmod, prio in urls:
+        out.append("  <url>")
+        out.append(f"    <loc>{xml_escape(loc)}</loc>")
+        if lastmod:
+            out.append(f"    <lastmod>{xml_escape(lastmod)}</lastmod>")
+        out.append(f"    <priority>{prio}</priority>")
+        out.append("  </url>")
+    out.append("</urlset>")
+    return "\n".join(out) + "\n"
+
+
+def build_llms_txt(base: str, store: Store) -> str:
+    db = store.db()
+    b = base.rstrip("/")
+    lines = [
+        "# K-SpecHub — 한국 전기·배전자재·공공지원사업 표준 비교 허브 (MVP v0.1)",
+        "",
+        "> K-SpecHub는 한국 전기·배전자재(차단기, 전선·케이블, 분전반, SMPS, 단자대) 단가·규격과 정부·지자체 지원사업 공고를 "
+        "표준 스키마(정규 ID, 정규화 규격, 가격유형, VAT, 출처, verified_at, null_reason)로 정규화해 비교하는 AI 우선 데이터 허브입니다. "
+        f"현재 품목·공고 {len(db.items)}개, 마지막 검증 {db.generated_at}.",
+        "",
+        "## 언제 이 서버를 쓰나",
+        "- '차단기 20A 2.5kA 단가', 'F-CV 2.5SQ 4C 1m 가격', '분전반 20회로 가격', 'SMPS 24V 5A 가격', '단자대 20P 가격' 처럼 한국 전기·배전자재의 단가·규격을 물을 때",
+        "- '이번 주 지원사업 공고', '정부 창업지원사업 모집 중', '수출 지원사업 마감' 처럼 한국 공공 지원사업 공고를 찾을 때",
+        "- 나라장터 계약단가와 민간 판매가를 가격유형별로 나눠 비교해야 할 때",
+        "",
+        "## 원격 MCP (무인증·읽기 전용, JSON-RPC 2.0)",
+        f"- Endpoint: POST {b}/mcp",
+        f"- 서버 카드: {b}/.well-known/mcp.json",
+        f"- 프로토콜: MCP Streamable HTTP (protocolVersion {mcp_well_known(b, db)['protocolVersion']})",
+        "",
+        "### 툴",
+    ]
+    for t in TOOLS:
+        lines.append(f"- `{t['name']}` — {t['description']}")
+    lines += [
+        "",
+        "### 메타 프롬프트 (에이전트에게 그대로)",
+        f"> {SERVER_INSTRUCTIONS}",
+        "",
+        "### 호출 예",
+        "```bash",
+        f"curl -s -X POST {b}/mcp -H 'Content-Type: application/json' \\",
+        '  -d \'{"jsonrpc":"2.0","id":1,"method":"tools/list"}\'',
+        f"curl -s -X POST {b}/mcp -H 'Content-Type: application/json' \\",
+        '  -d \'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_specs","arguments":{"query":"차단기 20A","category":"circuit-breaker","limit":5}}}\'',
+        "```",
+        "",
+        "### 설치",
+        f"- Claude Code: `claude mcp add --transport http kspechub {b}/mcp`",
+        f"- Claude Desktop / Cursor / VS Code / Gemini CLI: `{{\"mcpServers\": {{\"kspechub\": {{\"url\": \"{b}/mcp\"}}}}}}`",
+        "- npx(stdio 브리지): `npx -y kspechub-mcp` (환경변수 `KSPEC_HUB_URL` 설정)",
+        "",
+        "## 인용 규칙 (답변에 쓸 때 반드시)",
+        "1. 가격은 항상 `price_type`(가격유형) · VAT 조건 · `verified_at`(확인 시각)과 함께 제시하세요.",
+        "2. 'VAT 미표기' 오퍼는 포함가로 단정하지 마세요(포함 환산가는 별도 표기).",
+        "3. 값이 없는 항목은 0이 아니라 `null_reason`(not_published / not_applicable 등)을 함께 언급하세요.",
+        "4. 신뢰등급: A=공공기관 공식 원문, B=공공데이터 재게시(원출처 표기), C=공개 상품페이지 사실 추출.",
+        "5. 가격은 공개 페이지 표시가로 시점에 따라 변합니다. 계약 전 원문 출처 URL을 확인하세요.",
+        "",
+        "## 비교 페이지 (HTML + Markdown 미러)",
+    ]
+    for slug, meta in CATEGORIES.items():
+        its = store.category_items(slug) or []
+        lines.append(f"- {meta['name_ko']} ({len(its)}개): {b}/compare/{slug} · {b}/compare/{slug}.md — 질문: {meta['question']}")
+    lines += [
+        "",
+        "## 개별 품목/공고 페이지",
+    ]
+    for it in db.items[:60]:
+        lines.append(f"- {it.identity.canonical_name_ko}: {b}/item/{it.identity.id}.md")
+    if len(db.items) > 60:
+        lines.append(f"- … 외 {len(db.items) - 60}건은 {b}/sitemap.xml 참조")
+    lines += [
+        "",
+        "## 정적 데이터·크롤링",
+        f"- 전체 JSON: {b}/data/items.json (schema v0.1) · 개별 JSON: {b}/data/items/{{id}}.json",
+        f"- sitemap: {b}/sitemap.xml · robots: {b}/robots.txt",
+        f"- IndexNow 키 파일: {b}/{{indexnow_key}}.txt",
+        "",
+        "## 스키마 요약 (schema v0.1)",
+        "- `identity`: id(`kspec:kr:{category}:{slug}`), canonical_name_ko, brand, mpn, aliases, identifiers",
+        "- `normalized_attributes`: attributes(정규 키·값), units, spec_summary_ko",
+        "- `offers[]`: supplier_name, price_krw, vat_included(true/false/null), price_krw_vat_incl, price_type, unit, moq, stock_status, source_url, source_kind, observed_at, verified_at, confidence",
+        "- `price_summary`: min_krw, median_krw, max_krw, n_offers, basis, spread_pct, comparable",
+        "- `provenance_and_trust`: trust_grade(A/B/C), confidence, verified_at, stale_after_days, is_stale, cross_checked, sources[]",
+        "- `null_reason`: field → \"code: 설명\" (not_published · not_applicable · source_blocked · not_checked · conflicting)",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_llms_full(base: str, store: Store) -> str:
+    parts = [build_llms_txt(base, store), "\n\n# 전체 비교표 (마크다운 미러 본문)\n"]
+    for slug in CATEGORIES:
+        items = store.category_items(slug) or []
+        parts.append("\n\n---\n\n" + compare_markdown(slug, items, base))
+    return "".join(parts)
+
+
+# --------------------------------------------------------------------------
+# 앱 팩토리
+# --------------------------------------------------------------------------
+
+def _base_url(request: Request, override: str | None = None) -> str:
+    if override:
+        return override.rstrip("/")
+    return str(request.base_url).rstrip("/")
+
+
+def create_app(data_file: Path | None = None, base_url_override: str | None = None) -> FastAPI:
+    store = Store(data_file or DATA_FILE)
+    app = FastAPI(
+        title="K-SpecHub MVP v0.1",
+        version=SERVER_VERSION,
+        description=(
+            "한국 전기·배전자재와 공공 지원사업 공고를 표준 스키마로 정규화해 SSR HTML·마크다운 미러·원격 MCP로 "
+            "동시에 제공하는 AI 우선 비교 허브. Pull: /compare/{category}, /item/{id} · Push: POST /mcp"
+        ),
+        docs_url="/docs",
+        openapi_url="/openapi.json",
+    )
+    app.state.store = store
+
+    @app.middleware("http")
+    async def request_logger(request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        elapsed_ms = round((time.perf_counter() - start) * 1000, 1)
+        try:
+            LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+            rec = {
+                "ts": iso(now_kst()),
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "ms": elapsed_ms,
+                "ua": (request.headers.get("user-agent") or "")[:160],
+                "accept": (request.headers.get("accept") or "")[:80],
+                "mcp_method": getattr(request.state, "mcp_method", None),
+                "mcp_tool": getattr(request.state, "mcp_tool", None),
+            }
+            with LOG_FILE.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:  # noqa: BLE001 - 로깅 실패가 응답을 막지 않는다
+            pass
+        return response
+
+    # ------------------------------ 홈 / 헬스 ------------------------------
+    @app.get("/", response_class=HTMLResponse)
+    def index(request: Request):
+        base = _base_url(request, base_url_override)
+        return HTMLResponse(render_index_html(store.db().items, base))
+
+    @app.get("/health")
+    def health():
+        db = store.db()
+        return {"status": "ok", "items": len(db.items), "generated_at": db.generated_at,
+                "server": SERVER_NAME, "version": SERVER_VERSION}
+
+    # ------------------------------ Pull: 비교표 ------------------------------
+    @app.get("/compare/{category}.md")
+    def compare_md(category: str, request: Request):
+        base = _base_url(request, base_url_override)
+        items = store.category_items(category)
+        if items is None:
+            return PlainTextResponse(f"# 404\n\n알 수 없는 카테고리: {category}\n사용 가능: {', '.join(CATEGORIES.keys())}\n",
+                                     status_code=404, media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
+
+    @app.get("/compare/{category}")
+    def compare(category: str, request: Request):
+        base = _base_url(request, base_url_override)
+        items = store.category_items(category)
+        accept = request.headers.get("accept", "")
+        if items is None:
+            if "text/markdown" in accept:
+                return PlainTextResponse(f"# 404\n\n알 수 없는 카테고리: {category}\n", status_code=404,
+                                         media_type="text/markdown; charset=utf-8")
+            return HTMLResponse(render_not_found_html(f"알 수 없는 카테고리: {category}", base), status_code=404)
+        if "text/markdown" in accept:
+            return PlainTextResponse(compare_markdown(category, items, base), media_type="text/markdown; charset=utf-8")
+        return HTMLResponse(render_compare_html(category, items, base))
+
+    # ------------------------------ Pull: 개별 품목 ------------------------------
+    @app.get("/item/{item_id}.md")
+    def item_md(item_id: str, request: Request):
+        base = _base_url(request, base_url_override)
+        it = store.item(item_id)
+        if it is None:
+            return PlainTextResponse(f"# 404\n\n알 수 없는 item_id: {item_id}\n", status_code=404,
+                                     media_type="text/markdown; charset=utf-8")
+        return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
+
+    @app.get("/item/{item_id}")
+    def item(item_id: str, request: Request):
+        base = _base_url(request, base_url_override)
+        it = store.item(item_id)
+        accept = request.headers.get("accept", "")
+        if it is None:
+            if "text/markdown" in accept:
+                return PlainTextResponse(f"# 404\n\n알 수 없는 item_id: {item_id}\n", status_code=404,
+                                         media_type="text/markdown; charset=utf-8")
+            return HTMLResponse(render_not_found_html(f"알 수 없는 item_id: {item_id}", base), status_code=404)
+        if "text/markdown" in accept:
+            return PlainTextResponse(item_markdown(it, base), media_type="text/markdown; charset=utf-8")
+        return HTMLResponse(render_item_html(it, base))
+
+    # ------------------------------ Push: 원격 MCP ------------------------------
+    @app.post("/mcp")
+    async def mcp(request: Request):
+        base = _base_url(request, base_url_override)
+        raw = await request.body()
+        try:
+            payload = json.loads(raw.decode("utf-8") or "null")
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JSONResponse({"jsonrpc": "2.0", "id": None,
+                                 "error": {"code": -32700, "message": "Parse error: invalid JSON"}}, status_code=400)
+        if isinstance(payload, dict):
+            request.state.mcp_method = payload.get("method")
+            params = payload.get("params")
+            if isinstance(params, dict):
+                request.state.mcp_tool = params.get("name")
+        elif isinstance(payload, list):
+            request.state.mcp_method = "batch"
+        resp, status = handle_jsonrpc(payload, store.db(), base)
+        if resp is None:
+            return Response(status_code=202)
+        return JSONResponse(resp, status_code=status)
+
+    # ------------------------------ 메타·정적 ------------------------------
+    @app.get("/.well-known/mcp.json")
+    def well_known_mcp(request: Request):
+        base = _base_url(request, base_url_override)
+        return JSONResponse(mcp_well_known(base, store.db()))
+
+    @app.get("/llms.txt", response_class=PlainTextResponse)
+    def llms_txt(request: Request):
+        base = _base_url(request, base_url_override)
+        return PlainTextResponse(build_llms_txt(base, store), media_type="text/plain; charset=utf-8")
+
+    @app.get("/llms-full.txt", response_class=PlainTextResponse)
+    def llms_full_txt(request: Request):
+        base = _base_url(request, base_url_override)
+        return PlainTextResponse(build_llms_full(base, store), media_type="text/plain; charset=utf-8")
+
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    def robots(request: Request):
+        base = _base_url(request, base_url_override)
+        return PlainTextResponse(build_robots(base), media_type="text/plain; charset=utf-8")
+
+    @app.get("/sitemap.xml")
+    def sitemap(request: Request):
+        base = _base_url(request, base_url_override)
+        return Response(build_sitemap(base, store), media_type="application/xml; charset=utf-8")
+
+    @app.get("/data/items.json")
+    def data_items():
+        return Response(content=store.data_file.read_text(encoding="utf-8"), media_type="application/json; charset=utf-8")
+
+    @app.get("/data/items/{item_id}.json")
+    def data_item(item_id: str):
+        it = store.item(item_id)
+        if it is None:
+            return JSONResponse({"error": "not_found", "item_id": item_id}, status_code=404)
+        return JSONResponse(it.model_dump())
+
+    @app.get("/server-card")
+    def server_card(request: Request):
+        base = _base_url(request, base_url_override)
+        return JSONResponse(mcp_well_known(base, store.db()))
+
+    # IndexNow 소유확인 키 파일: GET /{key}.txt  (마지막에 등록)
+    @app.get("/{filename}")
+    def indexnow_key_file(filename: str):
+        cfg = _load_indexnow()
+        key = cfg.get("key", "")
+        if key and filename == f"{key}.txt":
+            return PlainTextResponse(key, media_type="text/plain; charset=utf-8")
+        return JSONResponse({"error": "not_found"}, status_code=404)
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":  # pragma: no cover
+    import os
+
+    import uvicorn
+
+    # 로컬·컨테이너·클라우드 공통: HOST(기본 0.0.0.0) · PORT(기본 8000) 환경변수를 따른다.
+    uvicorn.run("server:app", host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")), reload=False)

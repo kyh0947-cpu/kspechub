@@ -1,0 +1,29 @@
+# Render Blueprint — K-SpecHub MVP v0.1 (무료 웹서비스 티어)
+#
+# 사용법:
+#   1) 이 프로젝트를 GitHub 공개/비공개 저장소에 push
+#   2) Render 대시보드 → Blueprints → New Blueprint Instance → 저장소 선택
+#      (또는 New → Web Service 에서 수동 설정: Build = pip install -r requirements.txt,
+#       Start = python3 -m uvicorn server:app --host 0.0.0.0 --port $PORT, Health check = /health)
+#   3) 배포 후 https://<service>.onrender.com/health 로 확인 → 커스텀 도메인 연결 →
+#      python3 configure_domain.py --domain <도메인> --github-user <계정> --apply
+#
+# 무료 플랜 주의:
+#   - 15분 무트래픽 시 슬립, 첫 요청 시 콜드스타트(30~60초)가 있을 수 있음
+#   - 파일시스템은 임시(ephemeral): logs/requests.jsonl 과 재수집으로 바뀐 data/items.json 은
+#     재배포·재시작 시 초기화됨(이미지에 포함된 data/items.json 은 유지)
+services:
+  - type: web
+    name: kspechub
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeploy: true
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python3 -m uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: G2B_SERVICE_KEY
+        sync: false   # (선택) 공공데이터포털 조달청 OpenAPI 인증키 — 없으면 공개 페이지 수집만 동작

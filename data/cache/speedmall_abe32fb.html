@@ -1,0 +1,2214 @@
+<!DOCTYPE html>
+<html lang="ko" data-bs-theme="light" data-topbar-color="brand"
+	  lagn="ko">
+<head>
+	<meta charset="utf-8" />
+	
+	<title>스피드몰 - 기업 소모품 &amp; 산업용 자재 전문 쇼핑몰(was3)</title>
+	<link rel="shortcut icon" href="/assets/common/img/favicons/favicon.ico">
+	<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<!-- To Dev : 08.07 추가 -->
+	<meta name="description" content="사회적기업 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+	<meta name="keywords" content="사회적기업, 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+
+	<meta property="og:title" content="스피드몰">
+	<meta property="og:description" content="사회적기업 행복나래, B2B쇼핑몰, 기업소모품, 사무용품, 안전용품, 포장재, 공구, 위생용품">
+	<meta property="og:image" content="https://www.speedmall.co.kr/assets/common/img/favicons/favicon.ico"> <!-- To Dev : speedmall.holdon.dev를 오픈 url로 수정 필요 -->
+	<meta property="og:url" content="https://www.speedmall.co.kr"> <!-- To Dev : speedmall.holdon.dev를 오픈 url로 수정 필요 -->
+
+	<link rel="apple-touch-icon" sizes="180x180" href="/assets/common/img/favicons/apple-touch-icon.png">
+	<link rel="icon" type="image/png" sizes="32x32" href="/assets/common/img/favicons/favicon-32x32.png">
+	<link rel="icon" type="image/png" sizes="16x16" href="/assets/common/img/favicons/favicon-16x16.png">
+	<link rel="mask-icon" href="/assets/common/img/favicons/safari-pinned-tab.svg" color="#f34444">
+	<meta name="msapplication-TileColor" content="#2d89ef">
+	<meta name="theme-color" content="#ffffff">
+
+	
+		<!-- Google tag (gtag.js) -->
+		<script async src="https://www.googletagmanager.com/gtag/js?id=AW-10950264868"></script>
+		<script>
+			window.dataLayer = window.dataLayer || [];
+			function gtag(){dataLayer.push(arguments);}
+			gtag('js', new Date());
+
+			gtag('config', 'AW-10950264868');
+			gtag('config', 'G-TZ86LL7TKB');
+		</script>
+	
+
+	
+		<link rel="shortcut icon" href="/assets/common/img/favicons/favicon.ico">
+		<link rel="stylesheet" type="text/css" href="/assets/common/css/plugins.min.css">
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/common.min.css?v=20261103"> <!-- 04.01 update -->
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/libs/forms.min.css"> <!-- 03.22 경로변경 -->
+		<link rel="stylesheet" type="text/css" href="/assets/mall/css/mall.min.css?v=20261111"> <!-- 04.01 update -->
+		  <!-- 04.18 메인(home) 추가 -->
+		  <!-- 04.18 메인(home) 추가 -->
+		  <!-- 04.26 이벤트 추가 -->
+		  <!-- 05.17 마이페이지 추가 -->
+	
+	
+	<link rel="stylesheet" type="text/css" href="/assets/mall/css/product/detail.min.css?v=20261104a">
+
+	
+	<meta charset="UTF-8">
+	
+	<style>
+	.tbody .tr:nth-child(n+6) {
+		display: none;
+	}
+	.form-check-controller .form-control:disabled:checked~.form-label-txt:before{
+		background-color: #ffffff;
+	}
+	.form-check-controller .form-control:disabled:checked~.form-label-txt:after {
+		background-color: rgb(217, 217, 217);
+	}
+</style>
+
+</head>
+
+<body oncontextmenu="return false">
+<div id="wrapper" class="wrapper  detail-wrapper">
+
+	
+		<header id="header" class="header">
+			<div id="gnb" class="gnb">
+				<div class="container">
+					<div class="logo-area">
+						<a href="/"><h1 class="logo"><span class="blind">스피드몰</span></h1></a>
+						<button type="button" class="btn-go-back" title="뒤로"></button>
+					</div>
+					<div class="search-area">
+						<form class="app-search" method="get" action="/search">
+							<div class="form-field input-group input-button-group">
+								<div class="form-controller form-input-controller">
+									<input type="text" class="form-control form-input" placeholder="어떤 상품을 찾으세요?" title="" name="query"><button type="button" class="btn-clear-text" title="입력 내용 제거"></button>
+								</div>
+								<div class="btn-container">
+									<button type="button" class="btn-icon btn-search" title="검색" data-url="/api/category/list"></button> <!-- To Dev : data-url 모바일용 링크 경로 -->
+								</div>
+							</div>
+						</form>
+						<div class="result-container"> <!-- To Dev : 05.13 검색결과 추가, 실시간 검색 .on toggle -->
+							<!-- 검색 결과 영역 -->
+							<ul class="result-items"></ul>
+							<!-- // 검색 결과 영역 -->
+						</div>
+					</div>
+					<div class="link-area">
+						<ul class="items link-items">
+
+							<li class="item">
+								
+								
+									<a href="/login" class="link" >로그인</a>
+								
+							</li>
+							<!-- <li class="item"><strong><span class="bold">김행복</span>님</strong> <a href="#" class="link">로그아웃</a></li> -->
+							<li class="item"><a href="/support" class="link">고객센터</a></li>
+							<li class="item"><a href="/support/guide" class="link">이용안내</a></li>
+						</ul>
+						<ul class="items icon-items">
+							<li class="item icon-item catalog-item"><a href="javascript:goMyCatalog();" class="link" ><span class="blind">기업카탈로그</span></a></li>
+							<li class="item icon-item heart-item"><a href="/my/interest/product" class="link" ><span class="blind">관심상품</span></a></li>
+							<li class="item icon-item home-item"><a href="/" class="link" ><span class="blind">홈</span></a></li>
+							<li class="item icon-item mypage-item"><a href="/my" class="link" ><span class="blind">마이페이지</span></a></li>
+							<li class="item icon-item cart-item"><a href="/cart" class="link" ><span class="blind">장바구니</span><span class="count">0</span></a></li>
+							<li class="item icon-item delivery-item"><a href="/my/order" class="link"><span class="blind">주문배송조회</span></a></li>
+						</ul>
+					</div>
+
+					<button type="button" class="btn-nav" id="btnNav" title="카테고리" data-json="/api/category/list"></button> <!-- To Dev : data-json 카테고리 파일 경로 -->
+					<div class="nav-container">
+						<div class="nav-wrapper"></div>
+						<ul class="banner-items">
+							
+							<li class="item"><a href="/event/children/lunch" ><div class="banner banner-2"><span>결식우려아동을 위한</span><em>도시락 선물</em><i></i></div></a></li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<div id="lnb" class="lnb">
+				<div class="container">
+					<ul class="items">
+						<li class="item"><a href="/store/best/product" class="link">베스트상품100</a></li>
+						<li class="item"><a href="/store/daily/sale" class="link">이달의 PICK</a></li>
+						<li class="item"><a href="/special/list" class="link">전문관</a></li>
+						<li class="item"><a href="/special/2026081101" class="link">오피스 간식</a></li>
+<!--						<li class="item" th:classappend="${#strings.contains(requestURI, '/send/today') ? 'active' : ''}"><a href="/store/send/today" class="link">오늘발송</a></li>-->
+						<li class="item"><a href="/store/price/floor" class="link">최저가딜</a></li>
+						<li class="item s-item"><a href="/event/list" class="link">이벤트</a></li>
+						<li class="item s-item"><a href="/event/member/benefit" class="link">회원혜택</a></li>
+						<li class="item s-item"><a href="/support/deal/consult" class="link">거래상담</a></li>
+					</ul>
+				</div>
+			</div>
+		</header>
+	
+	
+	<section class="section product-detail-section">
+		<div class="container breadcrumb-container">
+
+			<div class="breadcrumb">
+				<ol class="items">
+					<li class="item home-item">
+						<a href="/" class="home-link"><span class="blind">홈</span></a>
+					</li>
+					
+						
+					
+						
+							<li class="item">
+								<div class="dropdown no-line" data-name="cat1">
+									<button class="dropdown-title">전원/전력제어기기</button>
+									
+										<div class="dropdown-content">
+											<div class="dropdown-select">
+												<ul class="dropdown-options">
+													
+														<li class="dropdown-item">
+															<a href="/search/M006261" class="dropdown-option" data-value="1">계장/자동제어(입력부)</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006262" class="dropdown-option" data-value="1">계장/자동제어(제어부)</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006263" class="dropdown-option" data-value="1">계장/자동제어(출력/표시부)</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006264" class="dropdown-option" data-value="1">교육/실습기기</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006265" class="dropdown-option" data-value="1">배선기구</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006272" class="dropdown-option" data-value="1">통신/네트워크/보안</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006267" class="dropdown-option" data-value="1">안전/방폭</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006268" class="dropdown-option" data-value="1">전선/배관자재</a>
+														</li>
+													
+														<li class="dropdown-item selected">
+															<a href="/search/M006269" class="dropdown-option" data-value="1">전원/전력제어기기</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006270" class="dropdown-option" data-value="1">전지류</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006271" class="dropdown-option" data-value="1">조명기구</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006266" class="dropdown-option" data-value="1">배전기구</a>
+														</li>
+													
+												</ul>
+											</div>
+										</div>
+									
+
+									
+
+									
+								</div>
+							</li>
+						
+					
+						
+							<li class="item">
+								<div class="dropdown no-line" data-name="cat2">
+									<button class="dropdown-title">전력차단/보호기류</button>
+									
+
+									
+										<div class="dropdown-content">
+											<div class="dropdown-select">
+												<ul class="dropdown-options">
+													
+														<li class="dropdown-item">
+															<a href="/search/M006595" class="dropdown-option" data-value="2">보호계전기류</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006596" class="dropdown-option" data-value="2">전기계측기기</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006597" class="dropdown-option" data-value="2">전력변환장치</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006602" class="dropdown-option" data-value="2">전원공급장치</a>
+														</li>
+													
+														<li class="dropdown-item selected">
+															<a href="/search/M006599" class="dropdown-option" data-value="2">전력차단/보호기류</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006600" class="dropdown-option" data-value="2">전력품질개선장치</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006601" class="dropdown-option" data-value="2">전력품질보호장치</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M006598" class="dropdown-option" data-value="2">전력조정장치</a>
+														</li>
+													
+												</ul>
+											</div>
+										</div>
+									
+
+									
+								</div>
+							</li>
+						
+					
+						
+							<li class="item">
+								<div class="dropdown no-line" data-name="cat3">
+									<button class="dropdown-title">배선용차단기(MCCB)</button>
+									
+
+									
+
+									
+										<div class="dropdown-content">
+											<div class="dropdown-select">
+												<ul class="dropdown-options">
+													
+														<li class="dropdown-item">
+															<a href="/search/M008630" class="dropdown-option" data-value="3">누전차단기(ELB)</a>
+														</li>
+													
+														<li class="dropdown-item selected">
+															<a href="/search/M008631" class="dropdown-option" data-value="3">배선용차단기(MCCB)</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M008635" class="dropdown-option" data-value="3">휴즈/휴즈홀더</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M008633" class="dropdown-option" data-value="3">전자접촉기(MC)</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M008634" class="dropdown-option" data-value="3">커버나이프스위치</a>
+														</li>
+													
+														<li class="dropdown-item">
+															<a href="/search/M008632" class="dropdown-option" data-value="3">전자개폐기(MS)</a>
+														</li>
+													
+												</ul>
+											</div>
+										</div>
+									
+								</div>
+							</li>
+						
+					
+
+					
+
+				</ol>
+			</div>
+		</div>
+
+		<div id="basicInfoContainer" class="container basic-info-container" data-prd-cd="LL7CT" data-min-cnt="1" data-having-child="N" data-buy-stop="N" data-sold-out="N">
+			<input type="hidden" name="prdCd" id="prdCd" value="LL7CT" />
+			<input type="hidden" name="custId" id="custId" value="">
+			<div class="container">
+				<div id="basicSwiperContainer" class="swiper-container">
+				</div>
+
+				<!-- 상단 기본정보 영역 -->
+				<div class="basic-container">
+				<!-- badges -->
+				
+	<div class="badge-area">
+		
+			
+			
+			
+			
+			
+			
+			
+		
+		
+		
+<!--		<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+		
+	</div>
+	
+
+
+					<!-- 상품명 -->
+					<h2 class="section-title product-section-title">배선용차단기 LS일렉트릭(주)(LS ELECTRIC)</h2>
+
+					<!-- 상품금액/상품평 -->
+					<div class="price-area">
+						<div class="ratings">
+							<div class="rating" data-value="0.0" title="평점 0.0">
+								<div class="scale" style="width: 0.0%;"></div>
+							</div>
+							<span class="txt"><span class="count">0</span>개 상품평</span>
+						</div>
+						<div class="prices">
+							
+
+							
+
+							
+
+							<!-- 할인금액이 없을 경우 : VAT포함가를 기본 노출, VAT별도가는 작게 병기 -->
+							<div class="price-wrapper no-discount">
+                                <div class="price"><em class="money">23,100</em>원<span class="badge badge-vat">VAT 포함</span></div>
+                                <span class="txt vat-caption">(VAT 별도 <em class="vat-money">21,000</em>원)</span>
+							</div>
+							<!-- 할인금액이 있을 경우 : 할인가도 VAT포함가를 기본 노출 + 가격 안내 팝업 -->
+							
+							
+						</div>
+					</div>
+
+					<!-- 기본정보 -->
+					<div class="info-area">
+						<div class="items basic-items">
+							<dl class="item">
+								<dt>상품코드</dt>
+								<dd>LL7CT</dd>
+							</dl>
+							<dl class="item">
+								<dt>제조사(브랜드)</dt>
+								<dd>LS일렉트릭(주)(LS ELECTRIC)(LS일렉트릭)</dd>
+							</dl>
+							<dl class="item">
+								<dt>모델명</dt>
+								<dd>ABE32Fb</dd>
+							</dl>
+							<dl class="item">
+								<dt>최소주문수량</dt>
+								<dd>1
+									
+								</dd>
+							</dl>
+							<dl class="item">
+								<dt>단위</dt>
+								<dd>EA</dd>
+							</dl>
+						</div>
+
+						
+
+						<div class="items delivery-items">
+							<dl class="item">
+								<dt>발송예정일</dt>
+								<dd>
+									<!-- 기본 -->
+									
+									<div class="tit-area">
+										<span class="tit">
+											<em>배송일 별도 안내</em>
+										</span>
+										<a href="#" class="tooltip-helper" title="발송예정일 안내 보기"><i class="ico ico-question"></i></a>
+										<div class="tooltip">
+											<div class="tooltip-title">발송예정일</div>
+											<div class="tooltip-content">
+												<ul>
+													<li>주문 마감시간 이후 주문시 발송일로부터 1일 추가 됩니다.</li>
+													<li>
+														마감시간 안내<br>
+														- 평일 12시<br>
+													</li>
+													<li>상품결제 완료 후 일반적인 배송 기간입니다.</li>
+													<li>내부 사정상 배송일이 다소 지연될 수 있으며, 구매 수량에 따라 배송일이 달라질 수 있습니다.</li>
+													<li>배송일정 및 추가 문의사항은 스피드몰 고객센터(1644-5644)로 연락주시면 자세히 안내하여 드립니다.</li>
+												</ul>
+											</div>
+										</div>
+									</div>
+									<div class="txt">주말, 공휴일 제외/상품재고 및 택배사 사정에 따라 배송이 지연될 수 있습니다.</div>
+									
+
+									
+
+									<!-- 품절 상품일 경우 -->
+									
+
+									<!-- 판매 중지 상품일 경우 -->
+									
+								</dd>
+							</dl>
+						</div>
+
+						<div class="items option-items">
+							
+
+							
+								<dl class="item">
+									<dt>암페어프레임</dt>
+									<dd style="word-break: break-all">50AF</dd>
+								</dl>
+							
+								<dl class="item">
+									<dt>극수</dt>
+									<dd style="word-break: break-all">2P</dd>
+								</dl>
+							
+								<dl class="item">
+									<dt>정격전류</dt>
+									<dd style="word-break: break-all">30A</dd>
+								</dl>
+							
+								<dl class="item">
+									<dt>비고</dt>
+									<dd style="word-break: break-all">2.5kA</dd>
+								</dl>
+							
+							<div class="btn-container"> <!-- To Dev : 05.29 div.btn-container로 감싸기 -->
+								
+							</div>
+
+						</div>
+					</div>
+					<!-- // 기본정보 -->
+
+					<!-- info box -->
+					<div class="box info-box">
+						
+
+						
+
+						
+
+						
+					</div>
+					<!-- // info box -->
+
+					<div id="actionsContainer" class="actions-container">
+						<!-- toggle 영역 -->
+						<div class="form-container">
+							<!-- 옵션 선택 -->
+							
+
+							<!-- 선택한 상품 리스트 -->
+							<div class="cardset form-cardset">
+								<!-- 선택한 상품 -->
+								<script id="tmpl-sel-sub-product" type="text/stache">
+									<div class="card form-card tr" data-prd-cd="{{subProductPriCd}}" data-cnt="{{cnt}}" data-min-cnt="{{minCnt}}" data-selling-price="{{sellPriData}}" data-selling-price-vat="{{sellPriDataVat}}" data-sold-out="{{soldOut}}" data-is-returnable="{{isReturnable}}" data-is-b2b="{{isB2b}}" data-is-only-loggedin-user="{{isOnlyLoggedinUser}}" data-prd-view="{{prdView}}" data-is-re data-term>
+										<button type="button" class="btn-icon-delete" title="삭제"></button>
+										<div class="card-img">
+											<img src="{{imgSrc}}" alt="{{productName}}">
+										</div>
+										<div class="card-body">
+											<div class="card-title">{{productName}}</div>
+											<div class="card-text">
+												<div class="badges">
+												{{#eq culhaDate 0}}
+													<span class="badge badge-pink">오늘발송</span>
+												{{/eq}}
+												{{#eq culhaDate 1}}
+													<span class="badge badge-lightgreen">내일발송</span>
+												{{/eq}}
+												{{#eq deliTy '002'}}
+													<span class="badge badge-outline">업체발송</span>
+												{{/eq}}
+												{{#eq taxYn 'B'}}
+													<span class="badge badge-outline">면세상품</span>
+												{{/eq}}
+												{{#eq zeroDelivery 'Y'}}
+													<span class="badge badge-orange">무료배송</span>
+												{{/eq}}
+												{{#eq soldOut 'Y'}}
+													<span class="badge badge-gray">품절</span>
+												{{/eq}}
+												{{#eq buyStop 'Y'}}
+													<span class="badge badge-gray">판매중지</span>
+												{{/eq}}
+												{{#eq isReturnable 'N'}}
+<!--													<span class="badge badge-outline">반품불가</span>-->
+												{{/eq}}
+												{{#if limYn}}
+													<span class="badge badge-outline">한정판매수량({{limYn}})</span>
+												{{/if}}
+												{{#if prdView}}
+													<span class="badge badge-outline">1인 {{prdView}} 구매가능</span>
+												{{/if}}
+
+												</div>
+												<div class="txt">{{productDescription}}</div>
+											</div>
+											<div class="price-card-text">
+												<div class="number-spinner" data-value="{{cnt}}" data-min="{{minCnt}}" data-step="{{minCnt}}">
+													<button type="button" class="btn-icon btn-minus"></button>
+													<input type="number" class="num -cnt" value="{{cnt}}">
+													<button type="button" class="btn-icon btn-plus"></button>
+												</div>
+												<div class="price">
+													<em class="money" data-sellpri={{sellPriData}}>{{sellPri}}</em>
+													{{#if sellPriData}}
+														원
+													{{/if}}
+
+												</div>
+											</div>
+										</div>
+									</div>
+								</script>
+
+									<div id="selectedProductsContainer" class="subProductLists subLists cardset form-cardset">
+									<div class="card form-card tr" data-prd-cd="LL7CT" data-cnt="1" data-min-cnt="1" data-selling-price="21000" data-selling-price-vat="23100" data-prd-view="0" data-prog-nm="/cart/order" data-sold-out="N">
+										<div class="card-img">
+											<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기">
+										</div>
+										<div class="card-body">
+											<div class="card-title">배선용차단기(LS일렉트릭)</div>
+											<div class="card-text">
+												<div class="badges"> <!-- 04.26 div.badges 영역 추가 -->
+													
+														
+														
+														
+														
+														
+														
+														
+													
+													
+													
+<!--													<span class="badge badge-outline" th:if="${product.isReturnable eq 'N'}">반품불가</span>-->
+													
+												</div>
+												<div class="txt">50AF, 2P, 30A, 2.5kA</div>
+											</div>
+											<div class="price-card-text">
+												<div class="number-spinner" data-min="1" data-value="1" data-min-cnt="1" data-step="1">
+													<button type="button" class="btn-icon btn-minus" title="감소"></button>
+													<input type="number" class="num -cnt" value="1">
+													<button type="button" class="btn-icon btn-plus" title="증가"></button>
+												</div>
+
+												<div class="price">
+													<em class="money" data-sellPri="21000">23,100</em>원
+												</div>
+											</div>
+										</div>
+									</div>
+									</div>
+
+								<!-- // 선택한 상품 -->
+
+							</div>
+							<!-- // 선택한 상품 리스트 -->
+						</div>
+
+						<div class="form-actions">
+							<!-- 상품 기본 썸네일/상품명 -->
+							<div class="product-name">
+								<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기 LS일렉트릭(주)(LS ELECTRIC)">
+								<span>배선용차단기 LS일렉트릭(주)(LS ELECTRIC)</span>
+							</div>
+							<div class="form-buttons">
+								<!-- 합계금액/버튼 -->
+								
+
+								<div class="btn-flex-container">
+									<button type="button" class="btn btn-outline btn-light btn-icon btn-heart -btn-add-interest-product-detail" title="관심상품추가"></button>
+									<button type="button" class="btn btn-outline btn-light btn-icon btn-catalog -btn-add-user-catalog-detail" title="기업카탈로그 추가요청"></button>
+									
+									
+										<button type="button" class="btn btn-outline btn-primary btn-flex btn-cart -btn-add-cart">장바구니</button>
+										<button type="button" class="btn btn-primary btn-flex btn-purchase actions btn-top-purchase">구매하기</button>
+									
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="detailInfoContainer" class="container detail-info-container">
+
+			<!--<div class="container ifdo-container">-->
+				<!-- IFDO Suggest Script Start (2024-06-18) -->
+				<div class="container ifdo-container">
+					<div id="f7b27ee0d45074a7ed3446ad7cb3d175">
+						<script>(function() { (_NBSTATISTICS = window._NBSTATISTICS || [] ).push(arguments); })('showStatFrame','f7b27ee0d45074a7ed3446ad7cb3d175'); </script>
+					</div>
+				</div>
+				<!-- IFDO Suggest Script End (2024-06-18) -->
+			<!--</div>-->
+
+			
+
+			<!-- 배너영역 -->
+			<!-- 배너영역 -->
+			<div class="container banner-container">
+				<div id="bannerSwiperContainer" class="swiper-container">
+					<!-- To Dev : data 사용시 하단 script 참조요 -->
+					<div class="swiper">
+						<div class="swiper-wrapper">
+							<div class="swiper-slide">
+								<a href="/store/daily/sale"><img src="/assets/mall/img/event/202612/detail/01_ban_2026022301.png" alt="놓치기 아까운 이달의 PICK"></a>
+							</div>
+							<div class="swiper-slide">
+								<a href="/event/2026111801"><img src="/assets/mall/img/event/202612/detail/02_ban_2026111801.png" alt="2026 연말 감사제"></a>
+							</div>
+							<div class="swiper-slide">
+								<a href="/event/2026091501"><img src="/assets/mall/img/event/202611/detail/02_ban_2026091501.png" alt="화장지류 할인쿠폰"></a>
+							</div>
+							<div class="swiper-slide">
+								<a href="/event/2026112601"><img src="/assets/mall/img/event/202612/detail/04_ban_2026112601.png" alt="OPP테이프 할인쿠폰"></a>
+							</div>
+<!--							<div class="swiper-slide">-->
+<!--								<a href="/event/2022081802"><img src="/assets/mall/img/detail/ban_2022081802.png" alt="맛있는~ 인기 간식&음료"></a>-->
+<!--							</div>-->
+<!--							<div class="swiper-slide">-->
+<!--								<a href="/event/2024051401"><img src="/assets/mall/img/detail/ban_2024051401.png" alt="귀여운~ 춘식이 사무용품"></a>-->
+<!--							</div>-->
+<!--							<div class="swiper-slide">-->
+<!--								<a href="/event/2024051304"><img src="/assets/mall/img/detail/ban_2024051304.png" alt="장마철 완전정복 장마대비용품"></a>-->
+<!--							</div>-->
+						</div>
+					</div>
+				</div>
+			</div>
+			<!-- // 배너영역 -->
+			<!-- // 배너영역 -->
+
+			<div id="tabsContainer" class="tabs-container">
+				<div class="tabs">
+					<ul class="tab-items">
+						<li class="tab-item active">
+							<a href="#" class="btn btn-tab" data-hash="info">상품정보</a>
+						</li>
+						
+						<li class="tab-item">
+							<a href="#" class="btn btn-tab" data-hash="review">상품평(0)</a>
+						</li>
+						<li class="tab-item">
+							<a href="#" class="btn btn-tab" data-hash="pay">결제/배송안내</a>
+						</li>
+						<li class="tab-item">
+							<a href="#" class="btn btn-tab" data-hash="exchange">교환/반품안내</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+
+			<div id="tabPanels" class="tab-panels">
+				<div class="tab-panel">
+					<div class="container info-container">
+<!--							<div class="title-area">-->
+<!--								<h3 class="content-title" th:if="${product.makeKn eq '002'}">주문제작안내</h3>-->
+<!--								<h3 class="content-title" th:if="${(product.priDpYn eq 'B' and product.taxYn eq 'A')}">본 상품은 B2B전용 상품안내</h3>-->
+<!--							</div>-->
+
+
+						<div class="content-area">
+							<!-- To Dev : 06.19 주문제작상품인 경우 노출 -->
+							<div class="title-area">
+								<h3 class="content-title">주문제작안내</h3>
+							</div>
+
+							<ul class="guide-items">
+								<li class="guide-item">본 상품은 주문 제작 상품으로 주문완료상태로 변경된 이후 취소/교환/반품이 불가합니다. (단, 상품불량으로 인한 교환/반품은 가능합니다.)</li>
+								<li class="guide-item">주문 제작 상품은 제작 과정상 일반 상품에 비해 배송시간이 다소 길게 소요될 수 있습니다.</li>
+							</ul>
+							<!-- // 주문제작상품인 경우 -->
+
+							<!-- To Dev : 06.19 잉크/토너 상품인 경우 노출 -->
+							
+							<!-- // 잉크/토너 상품인 경우 노출 -->
+
+
+							<div id="imgContent" class="img-content overflow">
+								
+
+								<div id="imgArea"></div>
+
+								<button type="button" class="btn btn-sm btn-outline btn-light">더보기</button>
+							</div>
+
+							<div class="etc-content" data-prd-cd="LL7CT">
+								<span>상품 정보가 추가로 필요하세요?</span>
+								<button type="button" class="btn btn-sm btn-outline btn-light -btn-product-info">상품정보문의</button>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				
+
+				<div class="tab-panel">
+					<div class="container review-container">
+						<div class="title-area">
+							<h3 class="content-title">상품평</h3>
+						</div>
+						<div class="content-area">
+							<dl class="guide-items">
+								<dt>
+									상품정보 제공 및 상품의 가격과 품질관리를 위하여 상품평을 작성해 주세요. (주문일로부터 30일 이내 등록 가능)
+								</dt>
+								
+								<dd>
+									<ul class="desc-items">
+										
+										<li class="desc-item em">* 욕설, 특수문자 나열 등 상품평과 무관한 글은 비노출될 수 있습니다.</li>
+									</ul>
+								</dd>
+							</dl>
+
+							<div class="review-items">
+								<button type="button" class="btn btn-outline btn-light review" onclick="location.href='/my/order'">상품평 작성하기</button>
+
+								
+
+								<ul class="items no-items">
+									<li class="item">
+										등록된 상품평이 없습니다.
+									</li>
+								</ul>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="tab-panel">
+					<div class="container pay-container">
+						<div class="title-area">
+							<h3 class="content-title">결제안내</h3>
+						</div>
+
+						<div class="content-area">
+							<dl class="guide-items">
+								<dt>스피드몰에서는 <strong>[신용카드(개인법인)], [실시간 계좌이체], [무통장입금]</strong> 등의 방법으로 결제 하실 수 있습니다.</dt>
+								<dd>
+									<ul class="desc-items">
+										<li class="desc-item">결제결과 및 배송진행 조회는 <strong>[주문/배송조회]</strong>에서 하실 수 있습니다.</li>
+										<li class="desc-item">무통장 입금시 입금확인은 고객님께서 입금하시고, 최대 30분까지 소요됩니다.</li>
+										<li class="desc-item">
+											결제가 완료된 주문에 대한 결제방법 변경은 불가하며, 주문을 취소하신 후 다시 주문하여 주시기 바랍니다.<br>
+											주문취소시, 신용카드 결제건의 승인취소 및 실시간이체건에 대한 환불은 별도의 신청없이 자동으로 진행됩니다.<br>
+											단, 무통장입금건에 대하여 입금하신 후 주문취소하시는 경우에는 환불신청을 해주셔야 합니다.<br>
+											<em>* 주문취소 방법: <strong>[주문/배송조회]</strong> → 취소하실 주문의 주문번호 클릭 → 하단의[취소하기]클릭</em>
+										</li>
+										<li class="desc-item">신용카드 영수증(신용카드 매출전표), 발급된 현금영수증과 세금계산서의 조회 및 출력: <strong>[주문/배송조회]</strong> → 해당 주문의 주문번호 클릭 → 해당하는 버튼 클릭</li>
+									</ul>
+								</dd>
+							</dl>
+							<dl class="guide-items">
+								<dt>스피드몰의 판매가는 대다수의 기업고객님께서 선호하는 <em>부가세별도</em>입니다.</dt>
+								<dd>
+									<ul class="desc-items">
+										<li class="desc-item">부가세는 세금계산서 발행유무와 상관없이 구매하시는 재화와 용역에 부과되는 세금이므로, 결제시에는 부가세를 포함한 합계금액으로 결제하셔야 합니다. (자세한 내용은 FAQ의 결제관련을 참고하시기 바랍니다.)</li>
+										<li class="desc-item">대다수의 기업고객(면세사업자 제외)은 세금계산서, 신용카드매출전표, 지출증빙용 현금영수증으로 부가세를 환급받고 계십니다.</li>
+									</ul>
+								</dd>
+							</dl>
+						</div>
+					</div>
+
+					<div class="container delivery-container">
+						<div class="title-area">
+							<h3 class="content-title">배송안내</h3>
+						</div>
+
+						<div class="content-area">
+							<dl class="guide-items">
+								<dt></dt>
+								<dd>
+									<ul class="desc-items">
+										<li class="desc-item">배송비는 5만원 이상(부가세포함) 구매 시 무료입니다.</li>
+<!--										<li class="desc-item"><strong>평일 17시/토요일 12시</strong>까지 결제완료된 주문건에 대해서는 <em>당일 발송</em>(일부품목 제외)됩니다.</li>-->
+										<li class="desc-item">
+											주문건중에 상품의 발송예정일이 다른 경우 가장 늦은 발송예정일에 일괄 발송됩니다.<br>
+											발송예정일은 상품페이지의 발송정보 또는 장바구니에서 확인하실 수 있습니다.
+										</li>
+										<li class="desc-item">
+											제주/도서/연륙/산간 지역은 중량,부피에 따라 추가 요금이 발생 할 수 있습니다.<br>
+											- 일부 품목에 한해 구매금액에 관계없이 착불로 배송 될 수 있습니다.<br>
+											- 화물 발송시 배송비 이외 추가운임이 발생할 수 있습니다.<br>
+											* 자세한 확인이 필요하신 경우 고객센터(1644-5644)로 문의 바랍니다. <br>
+										</li>
+									</ul>
+								</dd>
+							</dl>
+						</div>
+					</div>
+				</div>
+
+				<div class="tab-panel">
+					<div class="container exchange-container">
+						<div class="title-area">
+							<h3 class="content-title">교환/반품안내</h3>
+						</div>
+
+						<div class="content-area">
+							<dl class="guide-items">
+								<dt>스피드몰은 제품의 하자 및 상품설명 오류에 대하여 <em>100% 교환 또는 반품을 보장</em>합니다.</dt>
+								<dd>
+									<p class="txt">단, 고객 변심 등 고객님의 귀책사유에 의한 반품/교환은 상품수령일로부터 7일 이내 제품의 포장을 개봉하지 않으신 경우에만 처리가능하며 처리에 필요한 택배비는 고객님께서 부담하셔야 합니다.<br>
+										반품/교환 접수 후 5일 이내에 상품을 발송하여야 하며, 상품 회수가 늦어지는 경우 교환/반품이 취소 될 수도 있습니다.</p>
+									<ul class="desc-items">
+										<li class="desc-item">박스당 3,000원 부과(초기 배송비 무료시 왕복 택배비) 교환/반품 접수 후 5일 이내에 상품을 발송하여야 하며, 상품 회수가 늦어지는 경우 교환/반품이 취소 될 수도 있습니다.</li>
+									</ul>
+								</dd>
+							</dl>
+							<dl class="guide-items">
+								<dt>교환/반품 절차</dt>
+								<dd>
+									<ul class="desc-items">
+										<li class="desc-item">교환 및 반품 요청시 스피드몰 사이트 또는 고객센터(1644-5644)로 요청하시면 택배회사에서 직접 상품을 회수해 갑니다.</li>
+										<li class="desc-item">교환의 경우 동일 상품에 한해 가능하며 타상품으로 교환을 원하실 경우 반품의 절차를 밟으셔야 합니다.</li>
+										<li class="desc-item">
+											반품시 결제대금에 대한 취소/환불은 반품배송 완료 시 1~2일이내 처리됩니다.<br>
+											- 신용카드 결제의 경우 카드 승인취소가 되며, 실시간 계좌이체 결제시에는 즉시 출금취소가 되어 다시 결제하신 통장으로 금액이 송금되며 이 때 환불계좌는 변경 할 수가 없습니다.<br>
+											- 기타 환불 지연에 대한 문의는 고객센터(1544-5644)로 연락 바랍니다.
+										</li>
+									</ul>
+								</dd>
+							</dl>
+							<dl class="guide-items">
+								<dt>상품수령일과 상관없이 교환/반품이 되지 않는 경우</dt>
+								<dd>
+									<ul class="desc-items">
+										<li class="desc-item">소비자의 책임있는 사유로 상품 등이 멸실, 훼손된 경우</li>
+										<li class="desc-item">잉크/토너/리본 등의 상품포장을 개봉한 경우</li>
+										<li class="desc-item">상품의 사용으로 인해 상품가치가 훼손된 경우</li>
+										<li class="desc-item">오랜 시간의 경과로 인하여 상품의 가치가 떨어진 경우</li>
+										<li class="desc-item">주문 제작상품의 경우</li>
+									</ul>
+
+								</dd>
+							</dl>
+						</div>
+					</div>
+				</div>
+
+				<div class="container etc-container">
+					<div class="title-area">
+						<h3 class="content-title">기타</h3>
+					</div>
+
+					<div class="content-area">
+						<p>소비자 피해보상의 처리, 재화등에 대한 불만 처리 및 소비자와 사업자 사이의 분쟁처리에 관한 사항은 이용약관 제 27조 &lt;분쟁해결&gt;에 따릅니다.<br>
+							더 자세한 내용은 스피드몰 화면 하단의 이용약관에서 확인할 수 있습니다.</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		
+
+		<div id="floatingContainer" class="container actions-container floating-container" data-prd-cd="LL7CT" data-min-cnt="1" data-having-child="N">
+			<button type="buton" class="btn-icon-close dark" title="닫기"></button>
+			<!-- toggle 영역 -->
+			<div class="form-container">
+
+				<!-- 옵션 선택 -->
+				
+
+				<!-- 선택한 상품 리스트 -->
+				<div id="selectedProductsContainerFloating" class="subLists cardset form-cardset">
+					<div class="card form-card tr" data-prd-cd="LL7CT" data-cnt="1" data-min-cnt="1" data-selling-price="21000" data-selling-price-vat="23100">
+						<div class="card-img">
+							<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기">
+						</div>
+						<div class="card-body">
+							<div class="card-title">배선용차단기(LS일렉트릭)</div>
+							<div class="card-text">
+								<div class="badges"> <!-- 04.26 div.badges 영역 추가 -->
+									
+										
+										
+										
+										
+										
+										
+										
+									
+									
+									
+									<!--							<span class="badge badge-outline">반품불가</span>-->
+									
+								</div>
+								<div class="txt">50AF, 2P, 30A, 2.5kA</div>
+							</div>
+							<div class="price-card-text">
+								<div class="number-spinner" data-value="1" data-min-cnt="1" data-step="1">
+									<button type="button" class="btn-icon btn-minus" title="감소"></button>
+									<input type="number" class="num -cnt" value="1">
+									<button type="button" class="btn-icon btn-plus" title="증가"></button>
+								</div>
+
+								<div class="price">
+									<em class="money" data-sellPri="21000">23,100</em>원
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<!-- // 선택한 상품 리스트 -->
+			</div>
+
+			<div class="form-actions">
+				<!-- 상품 기본 썸네일/상품명 -->
+				<div class="product-name">
+					<div class="img-container">
+						<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기 LS일렉트릭(주)(LS ELECTRIC)">
+					</div>
+					<span>배선용차단기 LS일렉트릭(주)(LS ELECTRIC)</span>
+				</div>
+				<div class="form-buttons">
+					<!-- 합계금액/버튼 -->
+					<dl class="total-price-container">
+						<dt>합계금액 <span>(VAT포함)</span></dt>
+						<dd>
+							<em class="money">23,100</em>
+							원
+						</dd>
+					</dl>
+
+					<div class="btn-flex-container">
+						<button type="button" class="btn btn-outline btn-light btn-icon btn-heart -btn-add-interest-product-detail" title="관심상품추가"></button>
+						<button type="button" class="btn btn-outline btn-light btn-icon btn-catalog -btn-add-user-catalog-detail" title="기업카탈로그 추가요청"></button>
+						
+						
+							<button type="button" class="btn btn-outline btn-primary btn-flex btn-cart -btn-add-cart">장바구니</button>
+							<button type="button" class="btn btn-primary btn-flex btn-purchase">구매하기</button>
+						
+					</div>
+				</div>
+			</div>
+		</div>
+
+		
+			<script>
+				const productImages = ["https:\/\/img.happynarae.com\/imgs\/prd_img\/202201\/LL7CT-1.jpg"];
+				const isSpecialPrice = false;
+				const isSes = false;
+				const basicSwiperOptions = {
+					data: productImages.map((img, index) => ({
+						slideHTML: `
+					${img ? `<img src="${img}" alt="">` : ''}
+					<div class="badges">
+						${isSpecialPrice ? '<span class="badge special-badge">혜택가</span>' : ''}
+						${isSes ? '<span class="badge logo-badge"><img src="/assets/mall/img/test/prd_logo.jpg" alt="사회적기업 로고"></span>' : ''}
+					</div>`
+
+					})),
+					pagination: {
+						el: '.swiper-pagination',
+						clickable: true,
+						renderBullet: function (index, className) {
+							return `<span class="${className}"><span class="img-container"><img src="${productImages[index]}" alt=""></span></span>`;
+						}
+					}
+				}
+				const productOptions = null;
+				const subProducts = null;
+				const havingChild = "N"; // Default value
+
+
+			</script>
+
+			<!-- Start Script for IFDO ( 상품조회 분석 )
+			<script>
+				// 이프두 상품 정보 연동
+				var _NB_CT = '배선용차단기(MCCB)';
+				var _NB_PD = '배선용차단기 LS일렉트릭(주)(LS ELECTRIC)';
+				var _NB_PC = 'LL7CT';
+				var _NB_AMT = '21000';
+				var _NB_DAMT = '21000';
+				var _NB_IMG = 'https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg';
+			</script>-->
+
+			<script type="module">
+				import {can,stache} from '/assets/libs/can@5/core.js';
+				import ProductListControl from '/assets/core/js/control/product-list-control.js';
+				import ReviewListControl from '/assets/core/js/control/review-list-control.js';
+				import CartControl from '/assets/core/js/control/cart-control.js?v=20261103';
+
+				const _floatingContainer = $("#floatingContainer");
+				const openClsName = "actions-floating-on";
+				const _detailInfoContainer = $("#detailInfoContainer").find(".options-container");
+				const _actionsFloatingContainer = $('#actionsContainer, #floatingContainer');
+				const _body = $("body");
+
+				let productViewControl = CartControl.extend({
+					init: function () {
+						let me = this;
+
+						if(location.hash === '#options') {
+							me.more();
+						}
+
+						const productName = document.querySelector('.section-title.product-section-title')?.innerText;
+						const allDropdowns = document.querySelectorAll('.form-controller.form-input-controller.product .dropdown');
+
+						function addAllOptions(ulElement) {
+							while (ulElement.firstChild) {
+								ulElement.removeChild(ulElement.firstChild);
+							}
+
+							const defaultOption = document.createElement('li');
+							defaultOption.classList.add('dropdown-item', 'selected');
+							defaultOption.innerHTML = '<a href="#" class="dropdown-option">상품선택</a>';
+							ulElement.appendChild(defaultOption);
+							let isOptionExist = false;
+
+							productOptions.forEach(option => {
+								const newLiElement = document.createElement('li');
+								newLiElement.classList.add('dropdown-item');
+
+								let optionListTitle =  $('.container.options-container').find(`[data-prd-cd="${option.prd_cd}"] .card-body .card-title`).text().trim();
+
+								const newAElement = document.createElement('a');
+								newAElement.href = '#';
+								newAElement.classList.add('dropdown-option');
+
+								const optionValues = option.attr_val.filter(val => val !== "NULL").join(',');
+								newAElement.innerText = `${optionListTitle} ${optionValues} (${option.prd_cd})`;
+								newAElement.dataset.prdCd = option.prd_cd;
+
+								newLiElement.appendChild(newAElement);
+								ulElement.appendChild(newLiElement);
+
+								isOptionExist = true;
+
+								newLiElement.addEventListener('click', function(event) {
+									event.preventDefault();
+									if (newAElement.innerText === '상품선택') {
+										return;
+									}
+
+									const formCardset = document.querySelector('#selectedProductsContainer').closest('.cardset.form-cardset.collapse');
+									if (formCardset && formCardset.classList.contains('collapse')) {
+										formCardset.classList.remove('collapse');
+									}
+
+									const prdCd = newAElement.dataset.prdCd;
+
+									const addedProducts = document.querySelectorAll('#selectedProductsContainer .tr');
+									const isAlreadyAdded = Array.from(addedProducts).some(product => product.dataset.prdCd === prdCd);
+									if (isAlreadyAdded) {
+										alert('이미 선택된 상품입니다.');
+										return;
+									}
+
+									const matchingDiv = document.querySelector(`div.tr[data-prd-cd="${prdCd}"]`);
+									if (matchingDiv) {
+										const checkbox = matchingDiv.querySelector('input[type="checkbox"]');
+										if (checkbox) {
+											checkbox.click();
+										}
+									}
+								});
+							});
+
+							if (!isOptionExist) {
+								// subProducts를 사용하여 옵션이 없는 상품 추가
+								subProducts.forEach(subProduct => {
+									const newLiElement = document.createElement('li');
+									newLiElement.classList.add('dropdown-item');
+
+									const newAElement = document.createElement('a');
+									newAElement.href = '#';
+									newAElement.classList.add('dropdown-option');
+									newAElement.innerText = `${subProduct.hanNm} ${subProduct.shrtDoc} (${subProduct.prdCd})`;
+									newAElement.dataset.prdCd = subProduct.prdCd;
+
+									newLiElement.appendChild(newAElement);
+									ulElement.appendChild(newLiElement);
+
+									newLiElement.addEventListener('click', function (event) {
+										event.preventDefault();
+										if (newAElement.innerText === '상품선택') {
+											return;
+										}
+
+										const formCardset = document.querySelector('#selectedProductsContainer').closest('.cardset.form-cardset.collapse');
+										if (formCardset && formCardset.classList.contains('collapse')) {
+											formCardset.classList.remove('collapse');
+										}
+
+										const prdCd = newAElement.dataset.prdCd;
+
+										const addedProducts = document.querySelectorAll('#selectedProductsContainer .tr');
+										const isAlreadyAdded = Array.from(addedProducts).some(product => product.dataset.prdCd === prdCd);
+										if (isAlreadyAdded) {
+											alert('이미 선택된 상품입니다.');
+											return;
+										}
+
+										const matchingDiv = document.querySelector(`div.tr[data-prd-cd="${prdCd}"]`);
+										if (matchingDiv) {
+											const checkbox = matchingDiv.querySelector('input[type="checkbox"]');
+											if (checkbox) {
+												checkbox.click();
+											}
+										}
+									});
+								});
+							}
+						}
+
+						function initializeDropdowns() {
+							allDropdowns.forEach(dropdown => {
+								const ulElement = dropdown.querySelector('.dropdown-options');
+								addAllOptions(ulElement);
+							});
+						}
+
+						function filterOptions(element, selectedElement) {
+							const dropdowns = element.querySelectorAll('.form-controller.options .dropdown');
+							let selectedOptions = {};
+
+							dropdowns.forEach(dropdown => {
+								const key = dropdown.querySelector('li:first-child a').innerText;
+								const selectedValueElement = dropdown.querySelector('.dropdown-title');
+								const value = selectedValueElement ? selectedValueElement.innerText : "";
+								selectedOptions[key] = key == value ? "" : value;
+							});
+
+							const allValuesAreEmpty = Object.values(selectedOptions).every(value => value === "");
+							const allOptionsDefault = Object.values(selectedOptions).every(value => value === "상품선택");
+							if (allValuesAreEmpty || allOptionsDefault) {
+								me.optionsReset(element);
+								allDropdowns.forEach(dropdown => {
+									const ulElement = dropdown.querySelector('.dropdown-options');
+									addAllOptions(ulElement);
+								});
+								return;
+							}
+
+							let matchedIndexes = me.findMatchingProductIndexes(selectedOptions, productOptions);
+							dropdowns.forEach(dropdown => {
+								const attrName = dropdown.querySelector('.dropdown-options li:first-child a').innerText;
+
+								// 자기 드롭다운의 선택값은 제외하고 나머지 옵션 선택값 기준으로 선택 가능 값 계산
+								// (선택 후에도 같은 드롭다운의 다른 값이 비활성처럼 보이지 않도록)
+								const otherSelectedOptions = Object.assign({}, selectedOptions, { [attrName]: '' });
+								const availableIndexes = me.findMatchingProductIndexes(otherSelectedOptions, productOptions);
+
+								let validValues = [];
+								availableIndexes.forEach(index => {
+									const matchedProduct = productOptions[index];
+									const attrIndex = matchedProduct.attr_nm.indexOf(attrName);
+
+									if (attrIndex !== -1) {
+										validValues.push(matchedProduct.attr_val[attrIndex]);
+									}
+								});
+
+								const options = dropdown.querySelectorAll('.dropdown-item');
+								options.forEach(option => {
+									const optionValue = option.querySelector('.dropdown-option').textContent;
+									if (!validValues.includes(optionValue)) {
+										option.classList.add('disabled');
+									} else {
+										option.classList.remove('disabled');
+									}
+								});
+
+								// 해당하는 옵션 조합이 없을때
+								if (matchedIndexes.length === 0) {
+
+									// 초기화
+									me.optionsReset(element);
+									// allDropdowns.forEach(dropdown => {
+									// 	const ulElement = dropdown.querySelector('.dropdown-options');
+									// 	addAllOptions(ulElement);
+									// });
+
+									$('.dropdown').each(function() {
+										// 첫 번째 옵션 텍스트 가져오기
+										let firstOptionText = $(this).find('.dropdown-options li:first-child .dropdown-option').text();
+
+										// dropdown-title의 텍스트를 첫 번째 옵션 텍스트로 변경
+										$(this).find('.dropdown-title').text(firstOptionText);
+									});
+
+									let selectedElementText = $(selectedElement).text();
+									let actionsContainer = $('#actionsContainer')[0];
+									let floatingContainer = $('#floatingContainer')[0];
+
+									$(selectedElement).closest('.dropdown').find('.dropdown-title').text(selectedElementText);
+
+									let container = $(selectedElement).closest('#actionsContainer').length > 0 ? actionsContainer : floatingContainer;
+									filterOptions(container);  // 선택된 값으로 호출
+								}
+							});
+
+							if (matchedIndexes.length > 0) {
+								const dropdown = element.querySelector('.form-controller.form-input-controller.product .dropdown');
+								const ulElement = dropdown.querySelector('.dropdown-options');
+
+								Array.from(ulElement.children).forEach((child, index) => {
+									if (index !== 0) {
+										ulElement.removeChild(child);
+									}
+								});
+
+								matchedIndexes.forEach(index => {
+									const matchedProduct = productOptions[index];
+									const newLiElement = document.createElement('li');
+									newLiElement.classList.add('dropdown-item');
+
+									const newAElement = document.createElement('a');
+									newAElement.href = '#';
+									newAElement.classList.add('dropdown-option');
+
+									const optionValues = matchedProduct['attr_val'].filter(val => val !== "NULL").join(',');
+
+									let optionListTitle =  $('.container.options-container').find(`[data-prd-cd="${matchedProduct['prd_cd']}"] .card-body .card-title`).text().trim();
+
+									newAElement.innerText = `${optionListTitle} ${optionValues} (${matchedProduct['prd_cd']})`;
+									newAElement.dataset.prdCd = matchedProduct['prd_cd'];
+
+									newLiElement.appendChild(newAElement);
+									ulElement.appendChild(newLiElement);
+
+									newLiElement.addEventListener('click', function(event) {
+										event.preventDefault();
+										if (newAElement.innerText === '상품선택') {
+											return;
+										}
+
+										const formCardset = document.querySelector('#selectedProductsContainer').closest('.cardset.form-cardset.collapse');
+										if (formCardset && formCardset.classList.contains('collapse')) {
+											formCardset.classList.remove('collapse');
+										}
+
+										const prdCd = newAElement.dataset.prdCd;
+
+										const addedProducts = document.querySelectorAll('#selectedProductsContainer .tr');
+										const isAlreadyAdded = Array.from(addedProducts).some(product => product.dataset.prdCd === prdCd);
+										if (isAlreadyAdded) {
+											alert('이미 선택된 상품입니다.');
+											return;
+										}
+
+										const matchingDiv = document.querySelector(`div.tr[data-prd-cd="${prdCd}"]`);
+										if (matchingDiv) {
+											const checkbox = matchingDiv.querySelector('input[type="checkbox"]');
+											if (checkbox) {
+												checkbox.click();
+											}
+										}
+									});
+								});
+							}
+						}
+
+						document.querySelectorAll('#actionsContainer, #floatingContainer').forEach(function(element) {
+							element.addEventListener('click', function(event) {
+								if (event.target.matches('.form-controller .dropdown .dropdown-option')) {
+									filterOptions(element, event.target);
+								}
+							});
+						});
+
+						$(".product-detail-section").find(".dropdown").dropdown({
+							onSelected: function (obj) {
+								console.log("callback", obj);
+							}
+						});
+
+						me.initializeNumberSpinner(_detailInfoContainer);
+						_actionsFloatingContainer.find(".number-spinner").numberSpinner({
+							onChange: function(_el, value) {
+								let sellPriVat = _el.closest('.tr').data('sellingPriceVat') || _el.closest('.tr').data('sellingPrice');
+								_el.parents('[data-prd-cd]').attr('data-min-cnt', value);
+								let sum = $.comma(value * sellPriVat);
+								_el.closest('.tr').find(".price .money").text(sum);
+
+								if (_el.closest('#actionsContainer').length) {
+									$('#floatingContainer .num').val(value);
+									$('#floatingContainer .price .money').text($.comma(sum));
+								} else if (_el.closest('#floatingContainer').length) {
+									$('#actionsContainer .num').val(value);
+									$('#actionsContainer .price .money').text($.comma(sum));
+								}
+
+								$('#floatingContainer .total-price-container .money').text($.comma(sum));
+								$('#actionsContainer .total-price-container .money').text($.comma(sum));
+							}
+						});
+
+						_detailInfoContainer.find(".btn-arrow, .td.name-col").on("click", function() {
+							$(this).closest(".tr").toggleClass("on");
+							$.refreshWaypoints();
+						});
+
+						_detailInfoContainer.find(".-selected-cart").on("click", function() {
+							let checkbox = $(this);
+							let prdCd = checkbox.closest('.tr').data('prdCd');
+							let soldOut = checkbox.closest('.tr').data('soldOut');
+							let buyStop = checkbox.closest('.tr').data('buyStop');
+
+							if(buyStop === 'Y' && $(this).is(':checked')) {
+								//alert('구매가 불가능한 상품입니다.');
+								//checkbox.prop('checked', false); // 체크 상태를 다시 해제
+								//return; // 품절 상품일 경우 함수를 종료
+							}
+
+							if(checkbox.is(':checked')) {
+								me.subProductSync(prdCd);
+							} else {
+								me.subProductSync(prdCd, 'delete');
+							}
+							$.refreshWaypoints();
+						});
+
+						_detailInfoContainer.find('.all-check').on("click", function() {
+							$('#selectedProductsContainer .tr').remove();
+							$('#selectedProductsContainerFloating .tr').remove();
+							//let outOfStockProducts = []; // 품절 상품을 저장하는 배열
+							if( $(this).is(':checked') ) {
+								_detailInfoContainer.find(".-selected-cart:not(:disabled)").each(function () {
+									let checkbox = $(this);
+									let prdCd = checkbox.closest(".tr").data('prdCd');
+									//let buyStop = checkbox.closest(".tr").data('buyStop');
+									//let soldOut = checkbox.closest('.tr').data('soldOut');
+
+									// if(buyStop === 'Y' ) {
+									// 	outOfStockProducts.push(prdCd); // 품절 상품을 배열에 추가
+									// 	alert('tsetst');
+									// } else {
+									me.subProductSync(prdCd);
+									// }
+								});
+								// if(outOfStockProducts.length > 0) {
+								//		alert('구매가 불가능한 상품이 포함되어 있습니다.');
+								// }
+							}
+							me.sum();
+							$.refreshWaypoints();
+						});
+
+						_floatingContainer.find(".btn-purchase").on("click", function(el) {
+							if( 'N' == me.options.havingChild){
+								me.purchaseDetail(el);
+							}else {
+								_floatingContainer.find(".btn-icon-close").on("click", function () {
+									_body.removeClass(openClsName);
+									_floatingContainer.scrollTop(0);
+									_floatingContainer.find(".btn-purchase").data("clicked", false);
+								});
+
+								if (!_body.hasClass(openClsName)) {
+									$(this).data("clicked", false);
+									_body.addClass(openClsName);
+								}
+
+								if (!$(this).data("clicked")) {
+									$(this).data("clicked", true);
+								} else {
+									me.purchaseDetail(el);
+								}
+							}
+						});
+
+						initializeDropdowns();
+
+						// 크박스 초기화
+						window.addEventListener('load', function() {
+							document.querySelectorAll('input[type="checkbox"].-selected-cart').forEach(function(checkbox) {
+								checkbox.checked = false; // 체크박스를 선택되지 않은 상태로 초기화
+							});
+						});
+
+						// 최소주문수량 예시
+						let containerElement = document.getElementById('multiples');
+						if (containerElement) {
+							let minCnt = parseInt(document.querySelector('#basicInfoContainer').dataset.minCnt, 10);
+							let multiples = [minCnt, minCnt * 2, minCnt * 3, minCnt * 4];
+							let multiplesText = multiples.join(', ');
+							document.getElementById('multiples').textContent = multiplesText;
+						}
+
+					}, // End init..
+
+
+
+					addCartData: function(prdCd, cnt) {
+						let data = {
+							prdCd: prdCd,
+							cnt: cnt
+						};
+						return axios.post('/api/cart', data); // axios 호출 결과인 Promise를 반환
+					},
+					baroCartData: function(prdCd, cnt) {
+						let data = {
+							prdCd: prdCd,
+							cnt: cnt
+						};
+						return axios.post('/api/cart/baroPayment', data); // axios 호출 결과인 Promise를 반환
+					},
+
+					// 선택된 옵션과 productOptions 배열을 비교하여 일치하는 상품 옵션의 인덱스를 반환
+					findMatchingProductIndexes: function(selectedOptions, productOptions) {
+						// 일치하는 productOptions의 인덱스를 저장할 배열
+						const matchingIndexes = [];
+
+						// productOptions 배열을 순회
+						for (let i = 0; i < productOptions.length; i++) {
+							const option = productOptions[i];
+							let isMatch = true;
+
+							// selectedOptions의 키를 순회하며 모든 조건을 검사
+							for (let key in selectedOptions) {
+								const selectedValue = selectedOptions[key];
+								if (selectedValue !== '') {  // 선택된 옵션의 값이 공백이 아닐 경우에만 검사
+									const attrIndex = option.attr_nm.indexOf(key);
+									if (attrIndex === -1 || option.attr_val[attrIndex] !== selectedValue) {
+										isMatch = false; // 일치하지 않으면 더 이상 검사할 필요가 없으므로 중단
+										break;
+									}
+								}
+							}
+
+							// 모든 조건이 일치하면 해당 인덱스를 결과 배열에 추가
+							if (isMatch) {
+								matchingIndexes.push(i);
+							}
+						}
+						return matchingIndexes;
+					},
+
+					// 선택된 상품을 추가하거나 삭제하는 함수
+					subProductSync: function (prdCd,stat) {
+						if(stat=='delete'){
+							$('#selectedProductsContainer').find('.card[data-prd-cd="' + prdCd + '"]').remove();
+							$('#selectedProductsContainerFloating').find('.card[data-prd-cd="' + prdCd + '"]').remove();
+
+							// 체크박스 상태 확인 및 collapse 클래스 추가
+							const selectedCheckboxes = document.querySelectorAll('.tbody .-selected-cart:checked');
+							if (selectedCheckboxes.length === 0) {
+								// 상위 요소 중 .cardset.form-cardset을 찾고 collapse 클래스를 추가
+								const parentElement = document.querySelector('#selectedProductsContainer').parentElement;
+								const cardsetElement = parentElement.closest('.cardset.form-cardset');
+								if (cardsetElement) {
+									cardsetElement.classList.add('collapse');
+								}
+							}
+						}else{
+							let selSubproduct = $('#detailInfoContainer').find('.tr[data-prd-cd="' + prdCd + '"]');
+							let subProductPriCd = selSubproduct.data('prdCd');
+							let buyStop = selSubproduct.data('buyStop');
+							if('Y' == buyStop){
+								//return; // 품절 상품일 경우 함수를 종료
+							}
+
+							const view = stache($('#tmpl-sel-sub-product').text());
+							// 렌더링 함수를 호출하고 데이터 객체를 전달합니다.
+							const html = view({
+								subProductPriCd: subProductPriCd,
+								productName: selSubproduct.find('.tds .td.name-col .card-title').text(),
+								productDescription: selSubproduct.find('.tds .td.name-col .card-text .txt').text(),
+								cnt: selSubproduct.attr('data-cnt'),
+								minCnt: selSubproduct.data('min-cnt'),
+								imgSrc: selSubproduct.find('.card .card-img img').attr('src'),
+								sellPri: (function() {
+									var priceElement = selSubproduct.find('.tds .td.price-col .price');
+									if (priceElement.length > 0) {
+										// 회원전용특가, B2B특가 (옵션별상세내역 가격 없을경우)
+										if (priceElement.find('em.money').length === 0) {
+											return priceElement.text().trim();
+										} else {
+											// 현재 수량(data-cnt) 기준으로 항상 새로 계산 (체크 이전에 수량을 바꿔놓은 경우 대비)
+											let perUnitVat = Number(selSubproduct.data('sellingPriceVat')) || Number(selSubproduct.data('sellingPrice')) || 0;
+											let cnt = Number(selSubproduct.attr('data-cnt')) || 1;
+											if (perUnitVat) {
+												return $.comma(perUnitVat * cnt);
+											}
+											let lastEm = priceElement.last().find('em.money');
+											return lastEm.data('sellpri') || lastEm.text().trim();
+										}
+									}
+									return '';
+								})(),
+								sellPriDis: selSubproduct.data('sellPriDis'),
+								sellPriData: selSubproduct.data('sellingPrice'),
+								sellPriDataVat: selSubproduct.data('sellingPriceVat'),
+								culhaDate: selSubproduct.data('culhaDate'),
+								deliTy: selSubproduct.data('deliTy'),
+								taxYn: selSubproduct.data('taxYn'),
+								zeroDelivery: selSubproduct.data('zeroDelivery'),
+								buyStop: selSubproduct.data('buyStop'),
+								soldOut: selSubproduct.data('soldOut'),
+								isReturnable: selSubproduct.data('isReturnable'),
+								isB2b: selSubproduct.data('isB2b'),
+								isOnlyLoggedinUser: selSubproduct.data('isOnlyLoggedinUser'),
+								limYn: selSubproduct.data('limYn'),
+								prdView:selSubproduct.data('prdView'),
+							});
+							let cont = $(html);
+							let clonedCont = cont.clone();
+							this.initializeNumberSpinner(clonedCont);
+							$('#selectedProductsContainer').append(clonedCont);
+							this.initializeNumberSpinner(cont);
+							$('#selectedProductsContainerFloating').append(cont);
+
+							// selectedProductsContainer의 상위 요소에서 collapse 클래스를 제거
+							const formCardset = document.querySelector('#selectedProductsContainer').closest('.cardset.form-cardset.collapse');
+							if (formCardset && formCardset.classList.contains('collapse')) {
+								formCardset.classList.remove('collapse');
+							}
+						}
+
+						this.sum();
+					},
+
+                    // 조합불가 옵션 선택시 해당 el 초기화
+					optionsReset: function(el){
+						const dropdowns = el.querySelectorAll('.form-controller.options .dropdown');
+						dropdowns.forEach(dropdown => {
+							const firstOptionLi = dropdown.querySelector('.dropdown-options li:first-child');
+							const options = dropdown.querySelectorAll('.dropdown-item');
+							if (firstOptionLi) {
+								const firstOption = firstOptionLi.querySelector('.dropdown-option');
+								dropdown.querySelector('.dropdown-title').textContent = firstOption.textContent;
+								firstOptionLi.classList.add('selected'); // 첫 번째 li에 'selected' 클래스 추가
+							}
+							options.forEach(option => {
+								const optionLi = option.closest('li'); // .dropdown-option의 상위 li 요소를 찾음
+								optionLi.classList.remove('disabled');
+								if (optionLi !== firstOptionLi) {
+									optionLi.classList.remove('selected'); // 첫 번째 li를 제외한 다른 li에서 'selected' 클래스 제거
+								}
+							});
+
+							// 상품 선택 아래의 li 요소들을 제거
+							const ulElement = el.querySelector('.form-controller.form-input-controller.product .dropdown .dropdown-options');
+							Array.from(ulElement.children).forEach((child, index) => {
+								if (index !== 0) {
+									ulElement.removeChild(child);
+								}
+							});
+						});
+					},
+
+					// 상품수량 초기화
+					initializeNumberSpinner: function(cont){
+						cont.find(".number-spinner").numberSpinner({
+							onChange: function(_el, value) {
+								//alert(_el.closest('.tr').data('cnt'));
+								//value = _el.closest('.tr').data('cnt');
+								let sellPriVat = _el.closest('.tr').data('selling-price-vat') || _el.closest('.tr').data('selling-price');
+								let sum = $.comma(value * sellPriVat); // 화면 표시는 VAT포함 단가 기준
+								_el.closest('.card-body').find('.money').text(sum);
+								_el.closest('.tr').data('cnt',value);
+
+								// detailInfoContainer 세팅
+								let productCode = _el.closest('.tr').data('prdCd');
+								$('#detailInfoContainer .tbody .tr[data-prd-cd="' + productCode + '"]').attr('data-cnt', value);
+								$('#detailInfoContainer .tbody .tr[data-prd-cd="' + productCode + '"] .num.-cnt').val(value);
+								$('#detailInfoContainer .tbody .tr[data-prd-cd="' + productCode + '"] .number-spinner').data('value', value);
+								// 옵션별 상품 전체보기 -> 수량 변경시 가격 자동계산
+								//$('#detailInfoContainer .tbody .tr[data-prd-cd="' + productCode + '"] em.money').text($.comma(value * sellPri));
+
+								let totalPrice =0;
+								if(_el.closest('.subLists').length==0){ // floatingContainer, actionsContainer 옵션 선택시
+									$("#detailInfoContainer .tbody .-selected-cart:checked").each(function() {
+										let $tr = $(this).closest('.tr');  // 체크박스에서 가장 가까운 tr 요소를 찾기
+										let cnt = $tr.data('cnt');  // data-cnt 값을 가져오기
+										let price = $tr.data('selling-price-vat') || $tr.data('selling-price');  // 합계금액(VAT포함) 계산용
+										let subtotal = cnt * price;  // 개별 항목에 대한 총액 계산
+										totalPrice += subtotal;  // 전체 합계에 더하기
+									});
+								}else{ // detailinfoContainer 옵션 선택시
+									_el.closest('.subLists').find('.tr').each(function() {
+										let $tr = $(this);  // 체크박스에서 가장 가까운 tr 요소를 찾기
+										let cnt = $tr.data('cnt');  // data-cnt 값을 가져오기
+										let price = $tr.data('selling-price-vat') || $tr.data('selling-price');  // 합계금액(VAT포함) 계산용
+										let subtotal = cnt * price;  // 개별 항목에 대한 총액 계산
+										totalPrice += subtotal;  // 전체 합계에 더하기
+									});
+								}
+
+								$('#floatingContainer .total-price-container .money, #actionsContainer .total-price-container .money').text($.comma(totalPrice));
+
+								// 동기화 처리
+								let selectors = [
+									'#floatingContainer .tr[data-prd-cd="' + productCode + '"]',
+									'#actionsContainer .tr[data-prd-cd="' + productCode + '"]'
+								];
+								selectors.forEach(function(selector) {
+									$(selector).find('.money').text($.comma(sum));
+									$(selector).find('.num').val(value);  // 입력 필드 값 설정
+									$(selector).data('cnt', value);  // 데이터 값 설정
+								});
+							}
+						});
+					},
+
+					// 선택한 상품의 총 금액 계산
+					sum: function () {
+						let me = this;
+						let subProducts = $(me.element).find('.subProductLists [data-prd-cd]');
+						let totalPrice =0;
+						for(let subProduct of subProducts){
+							let data = $(subProduct).data();
+							totalPrice += data.cnt * (data.sellingPriceVat || data.sellingPrice);
+						}
+
+						$('#floatingContainer .total-price-container .money').text($.comma(totalPrice));
+						$('#actionsContainer .total-price-container .money').text($.comma(totalPrice));
+					},
+
+					purchaseDetail: function (el){
+						let me = this;
+
+						if($('.subProductLists [data-prd-cd]').length == 0){
+							alert('상품을 선택해주세요.');
+							return;
+						}
+
+						let subProducts = $('#selectedProductsContainer').find('[data-prd-cd]');
+						if(subProducts.length > 0) {
+							let carts = [];
+							let invalidPrds = [];
+							$.each(subProducts, function (index, product) {
+								let numberSpinner = $(product).find('.number-spinner');
+								let cnt = numberSpinner.find('input.num').val();
+								carts.push({
+									prdCd: $(product).data('prd-cd'),
+									cnt: cnt,
+									listNum: 0,
+									progNm: '/order',
+									upri: $(product).data('sellingPrice'),
+									prdView:$(product).data('prdView'),
+								});
+							});
+
+							if(carts.length == 0 && invalidPrds.length > 0) {
+								alert("구매가 불가능한 상품입니다.");
+								// 클릭 가능 상태로 변경
+								$(el).data('processing', false);
+								return false;
+							}
+
+							$('body').addClass('loading');
+							axios.post('/api/cart/baroPayment', carts).then(function (res) {
+								if (res.data.count > 0) {
+									me.processCartData(carts);
+								}else{
+									$('body').removeClass('loading');
+									alert("구매가 불가능한 상품입니다.");
+								}
+							}).catch(function (error) {
+								console.log('Error:', error);
+								let errorMsg = error.response.data.message;
+								alert(errorMsg);
+
+								let redirectUrl = error.response.data.redirectUrl;
+								if(redirectUrl != null && redirectUrl !== '') {
+									location.href = redirectUrl
+								}
+								$('body').removeClass('loading');
+							});
+						}else{
+							alert('상품을 선택해주세요.');
+						}
+					},
+
+					// 더보기 버튼 클릭시
+					'.btn-more-options click' : function () {
+						let me = this;
+						me.more();
+					},
+
+					more: function(_el) {
+						document.querySelectorAll('.tbody .tr:nth-child(n+6)').forEach(function(el) {
+							el.style.display = 'block';
+						});
+						// 해시태그 추가
+						location.hash = 'options';
+
+						// 더보기 버튼을 숨깁니다.
+						$('.btn-more-options').hide();
+
+						$.refreshWaypoints();
+					},
+
+					// 삭제 버튼 클릭시
+					'.btn-icon-delete click': function(_el) {
+						let prdCd = $(_el).closest('.card').data('prdCd');
+						$('#detailInfoContainer').find('.tr[data-prd-cd="' + prdCd + '"] .-selected-cart').click();
+
+						// 체크박스 상태 확인 및 collapse 클래스 추가
+						const selectedCheckboxes = document.querySelectorAll('.tbody .-selected-cart:checked');
+						if (selectedCheckboxes.length === 0) {
+							// 상위 요소 중 .cardset.form-cardset을 찾고 collapse 클래스를 추가
+							const parentElement = document.querySelector('#selectedProductsContainer').parentElement;
+							const cardsetElement = parentElement.closest('.cardset.form-cardset');
+							if (cardsetElement) {
+								cardsetElement.classList.add('collapse');
+							}
+						}
+
+						$.refreshWaypoints();
+					},
+
+					// 상단 구매하기 클릭시
+					'.btn-top-purchase.actions click':function(_el){
+						this.purchaseDetail(_el);
+					},
+
+					// 바로구매 클릭시
+					processCartData: function (products) {
+						let cartData = [];
+						products.forEach(function (product, index) {
+							cartData.push({
+								prdCd: product.prdCd,
+								listNum: 0,
+								cnt: parseInt(product.cnt),
+								progNm: product.progNm,
+								upri: product.upri
+							});
+						});
+
+
+						$('body').addClass('loading');
+						// 임시 주문 상품 업데이트
+						axios.put('/api/cart/UpdateTempOrdsDtlSpeed', cartData)
+								.then((res) => {
+									let me = this;
+									if(res.data.orderToBuyPrdCnt > 0 && cartData.length > res.data.orderToBuyPrdCnt){
+										if(me.options.customerEnpriCd && me.options.isCatalogUseYn === "true"){
+											alert('기업 카탈로그에 등록되어 있지 않은 상품을 제외 후 주문 페이지로 이동합니다. 구매를 원하시는 경우 기업카탈로그 추가 요청을 통해 기업 카탈로그에 등록해 주세요. ');
+										}else {
+											alert('구매 불가 상품을 제외 후 주문 페이지로 이동합니다.');
+										}
+										this.order();
+									}else if(res.data.orderToBuyPrdCnt == 0 && cartData.length > res.data.orderToBuyPrdCnt){
+										alert('구매가 불가능한 상품입니다.');
+										$('body').removeClass('loading');
+									}else{
+										this.order();
+									}
+								})
+								.catch(function (error) {
+									console.log('Error:', error);
+									let errorMsg = error.response.data.message;
+									alert(errorMsg);
+									$('body').removeClass('loading');
+								})
+					},
+				});
+
+				new productViewControl('.wrapper',{havingChild:'N',customerEnpriCd: '',isCatalogUseYn: 'false'});
+				new ProductListControl('#wrapper');
+				new ReviewListControl('.review-items');
+				if (havingChild === 'Y') {
+					new CartControl('.container.options-container');
+				}
+		</script>
+		
+		</section>
+
+	
+		<aside id="aside" class="aside">
+			<div class="recent-container">
+				<h4 class="recent-title">최근 본 상품 (<span class="count">1</span>)</h4>
+				<ul class="recent-items">
+					<li class="recent-item">
+						<a href="/product/LL7CT">
+							<div class="card">
+								<div class="card-img">
+									<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기">
+								</div>
+								<div class="card-body">
+									<div class="card-title">배선용차단기</div>
+									<div class="card-text">
+										<div class="txt">50AF, 2P, 30A, 2.5kA</div>
+										<div class="code">LL7CT</div>
+										<div class="price">
+											<em class="money">23,100</em>원
+										</div>
+										
+									</div>
+								</div>
+							</div>
+						</a>
+					</li>
+				</ul>
+			</div>
+
+			<div class="btn-recent">
+				<div class="img-container">
+					<img src="https://img.happynarae.com/imgs/prd_img/202201/LL7CT-1.jpg" alt="배선용차단기">
+				</div>
+				<span class="count">1</span>
+			</div>
+
+			<button type="button" class="btn-top" title="맨위로"></button>
+		</aside>
+
+	
+	
+		<footer id="footer" class="footer">
+			<div class="container">
+				<ul class="link-items m-items">
+					<li class="link-item"><a href="https://www.happynarae.com" class="link -out-link" target="_blank">회사소개</a></li>
+					<li class="link-item"><a href="/support/introduce" class="link">스피드몰 소개</a></li>
+					<li class="link-item"><a href="/support" class="link">고객센터</a></li>
+					<li class="link-item">
+						
+						
+							<a href="/login" class="link" >로그인</a>
+						
+					</li>
+				</ul>
+				<div class="info-content">
+					<ul class="link-items">
+						<li class="link-item"><a href="https://www.happynarae.com" class="link -out-link" target="_blank">회사소개</a></li>
+						<li class="link-item"><a href="/support/introduce" class="link">스피드몰 소개</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link -pop-link" data-url="/support/terms/agree">이용약관</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link light-link -pop-link" data-url="/support/term/personal">개인정보처리방침</a></li>
+						<li class="link-item"><a href="/user-rights" class="link">정보주체 권리보장</a></li>
+						<li class="link-item m-item"><a href="javascript:openPartnerShip();" class="link">제휴/입점</a></li>
+						<li class="link-item m-item"><a href="javascript:;" class="link -pop-link" data-url="/support/email/reject">이메일주소수집거부</a></li>
+					</ul>
+					<div class="info-area">
+						<div class="info-title">행복나래(주) <span>사업자 정보</span></div>
+						<div class="info-container">
+							<div class="info-wrapper">
+								<div class="info-items">
+									<div class="info-item title-item">
+										<span class="info-d">행복나래(주)</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">대표이사</em>
+										<span class="info-d">박재한</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">사업자등록번호</em>
+										<span class="info-d">114-86-00579</span>
+									</div>
+									<div class="info-item">
+										<em class="info-h">통신판매업신고</em>
+										<span class="info-d">2017-서울중구-0619호</span>
+									</div>
+									<div class="info-item">
+										<a href="https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1148600579" class="link line-link light-link -out-link">사업자정보확인</a>
+									</div>
+								</div>
+								<div class="info-items addr-items">
+									<div class="info-item addr-item">
+										<em class="info-h">본사<span>주소</span></em>
+										<span class="info-d">서울특별시 중구 서소문로 <span class="br">89-31(순화동2-6)</span></span>
+									</div>
+									<div class="info-item center-item">
+										<em class="info-h">물류센터<span>주소</span></em>
+										<span class="info-d">경기도 용인시 처인구 모현읍 <span class="br">자작나무로 3 (죽전물류센터 지하 2층)</span></span>
+									</div>
+								</div>
+							</div>
+							<div class="info-items contact-items">
+								<div class="info-item tel-item">
+									<em class="info-h">대표전화</em>
+									<span class="info-d">1644-5644</span>
+								</div>
+								<div class="info-item fax-item">
+									<em class="info-h">FAX</em>
+									<span class="info-d">02-6280-5644</span>
+								</div>
+								<div class="info-item email-item">
+									<em class="info-h">E-mail</em>
+									<span class="info-d"><a href="mailto:speedmall@happynarae.co.kr" class="link">speedmall@happynarae.co.kr</a></span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="etc-content">
+					<ul class="link-items img-items">
+						<li class="link-item"><a href="javascript:void(0);" onclick="window.open('https://mark.inicis.com/mark/escrow_popup.php?mid=IESspeed00', 'escrowPopup', 'width=600,height=610');" class="link"><img src="/assets/mall/img/inipay1.png" alt="ESCROW INIPAY"></a></li>
+						<li class="link-item"><a href="javascript:void(0);" onclick="window.open('https://mark.inicis.com/mark/popup_v1.php?mid=speedmall4', 'inipayPopup', 'width=600,height=568');" class="link"><img src="/assets/mall/img/inipay2.png" alt="INIPAY"></a>
+						</li>
+						<li class="link-item norton-item"><img src="/assets/mall/img/norton.png" alt="NORTON SECURED"></li>
+					</ul>
+					<ul class="link-items btn-items">
+						<li class="link-item"><a href="https://113366.com/happynarae" class="link -out-link" target="_blank">원격지원요청</a></li>
+						<li class="link-item"><a href="javascript:;" class="link -pop-link" data-url="/support/app/download">스피드몰앱 설치</a></li>
+					</ul>
+				</div>
+				<div class="copyright">
+					COPYRIGHT &copy; 2024 HAPPYNARAE. ALL RIGHTS RESERVED.
+				</div>
+			</div>
+		</footer>
+	
+</div>
+
+<script src="/assets/common/js/plugins.min.js"></script>
+<script src="/assets/mall/js/ui-libs.min.js?ver=260513"></script>
+
+	<script src="/assets/mall/js/product/detail.min.js?v=241031"></script>
+	<script src="/assets/mall/js/product/print.min.js"></script>
+
+
+
+<script>
+	function goMyCatalog() {
+		axios.get('/api/product/interest/isEnpriCdUseCatalog')
+			.then(function (response) {
+				if ( !response.data.login) {
+					alert('로그인이 필요한 서비스입니다.');
+					location.href = '/login'
+					return;
+				} else if(!response.data.enpriCd){
+					alert('기업카탈로그를 사용하는 기업회원 전용 서비스 입니다.');
+					return;
+				} else if(response.data.enpriCd){
+					location.href = '/my/catalog'
+				}
+			})
+			.catch(function (error) {
+				console.log('Error:', error);
+				let errorMsg = error.response.data.message +'\n\n 불편을 드려 죄송합니다. 고객센터로 문의바랍니다.';
+				alert(errorMsg);
+			});
+	}
+
+	// 조회기간 날짜를 직접 입력한 경우 형식(yyyy.MM.dd)과 실제 날짜 여부 검증
+	// (예: 0901, 20250631 입력 시 서버에서 LocalDate 변환 오류 발생)
+	$(document).on('submit', 'form', function(ev) {
+		let $invalid = $(this).find('input.from-date, input.to-date').filter(function() {
+			let val = (this.value || '').trim();
+			if (val === '') return false;
+			let m = /^(\d{4})\.(\d{2})\.(\d{2})$/.exec(val);
+			if (!m) return true;
+			let date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+			return date.getFullYear() !== Number(m[1]) || date.getMonth() !== Number(m[2]) - 1 || date.getDate() !== Number(m[3]);
+		}).first();
+
+		if ($invalid.length) {
+			ev.preventDefault();
+			ev.stopImmediatePropagation();
+			alert('날짜를 올바르게 입력해 주세요.\n(예: 2026.09.01)');
+			$invalid.focus();
+		}
+	});
+
+	$('a.-pop-link').on('click', function() {
+		$.popups({
+			url: $(this).data('url')
+		}).open();
+	});
+
+	$('a.-open-link').on('click', function() {
+		let link = $(this).data();
+
+		window.open(link.url, '_blank', link.options);
+	});
+
+	$('a.-out-link').on('click', function(event) {
+		event.preventDefault();
+		let link = $(this).attr('href');
+		const currentDomain = window.location.origin;
+		if (!/^https?:\/\//i.test(link)) {
+			link = currentDomain + link;
+		}
+
+		let device = 'PC';
+		const userAgent = navigator.userAgent.toLowerCase();
+
+		if(userAgent.includes('speedmallapp-a')) {
+			device = 'AOS';
+		} else if(userAgent.includes('speedmallapp-i')) {
+			device = 'IOS';
+		} else if(/android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent)) {
+			device = 'MO';
+		}
+
+		let obj = {};
+		let jsonString = '';
+
+		if(device === 'IOS') {
+
+			obj.command = "openLinkOut";
+			obj.url=link;
+
+			jsonString = JSON.stringify(obj);
+			webkit.messageHandlers.callbackHandler.postMessage(jsonString);
+
+		} else if(device === 'AOS') {
+			obj.command = "openLinkOut";
+			obj.url=link;
+
+			jsonString = JSON.stringify(obj);
+			android.postMessage(jsonString);
+		} else {
+			window.open(link, '_blank');
+		}
+
+	});
+
+	function openPartnerShip() {
+		let popup = $.popups({
+			url: '/support/partnership'
+			, buttons: {
+				"닫기": function() {
+					popup.close();
+				},
+
+				"확인": function(ev) {
+					ev.preventDefault();
+					let el = '#partnershipForm'
+					let errorMsg = ''
+					let inputValid = true;
+
+					$(el).find('input[required], textarea[required]').each(function(){
+						let val = $(this).val();
+						if(val === '') {
+							inputValid = false;
+							let name= $(this).attr('name');
+							if(name.indexOf('mcomNum')>-1){
+								errorMsg = $('#mcomNum-form-msg').text();
+							}else {
+								errorMsg = $('#'+name+'-form-msg').text();
+							}
+
+							return false;
+						}
+					})
+
+					if(!inputValid) {
+						alert(errorMsg)
+						return ;
+					}
+
+					let regex = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/;
+					if(!regex.test(($(el).find("input[name='email']").val()))) {
+						alert('이메일 형식으로 입력해 주세요.')
+						return ;
+					}
+
+                    // 휴대폰 번호 검증 (010-1234-5678 형식)
+                    let m1 = $('#popupFO_MA_15 input[name="mcomNum1"]').val();
+                    let m2 = $('#popupFO_MA_15 input[name="mcomNum2"]').val();
+                    let m3 = $('#popupFO_MA_15 input[name="mcomNum3"]').val();
+                    let mobile = m1 + m2 + m3;
+                    let mobileRegex = /^(01[016789])\d{7,8}$/;  // 010,011,016,017,018,019 + 7~8자리
+                    if(!mobileRegex.test(mobile)) {
+                        alert('휴대폰 번호 형식이 올바르지 않습니다.');
+                        return;
+                    }
+
+					let agree = $('input[name=agree]').prop('checked');
+					if(!agree) {
+						alert("개인정보수집·이용에 동의에 체크해주세요.")
+						return false;
+					}
+
+					let formData = new FormData($(el)[0]);
+
+                    axios.post('/api/customer/validate/captchaOnly', formData)
+                        .then(function(res) {
+
+                            // Captcha가 성공적으로 검증된 경우
+                            $('body').addClass('loading');
+
+                            axios.post('/api/support/inquiry', formData)
+                                .then(function (response) {
+                                    console.log('Response:', response.data);
+                                    if(response.data.success) {
+                                        alert("문의사항이 접수되었습니다.");
+                                        // location.href = '/support'
+                                        popup.close();
+                                    } else {
+                                        alert(res.data.message);
+                                    }
+                                })
+                                .catch(function (error) {
+                                    console.log('Error:', error);
+                                    let errorMsg = error.response.data.message +'\n\n 불편을 드려 죄송합니다. 고객센터로 문의바랍니다.'
+                                    alert(errorMsg)
+                                })
+                                .finally(()=>{
+                                    $('body').removeClass('loading');
+                                });
+                            })
+                        .catch(function (error) {
+                            console.log('Error:', error);
+                            alert(error.response.data.message); // Captcha 검증 에러 알림
+                        });
+				}
+			},
+			buttonClass: [                  // buttons에 class 정의시, default: .btn
+				"btn-outline btn-close",
+				"btn-dark btn-ok"
+			]
+		}).open();
+	}
+</script>
+
+<script type="module">
+	import SearchControl from '/assets/core/js/control/search-control.js?v=20260220';
+	const searchAreas = document.querySelectorAll('.search-area');
+	searchAreas.forEach(area => {
+		new SearchControl(area);
+	});
+</script>
+
+<!-- Start Script for IFDO ( 회원분석 )
+<script type='text/javascript' sec:authorize="hasAnyRole('CUSTOMER', 'NO_MEMBER')">
+	var _NB_ID = 'no_login';
+	var _NB_EMAIL = '';
+	var _NB_AG = 0;
+	var _NB_GD = '';
+	var _NB_UDF = {'udf07':'후결제','udf08':'기업회원'};
+</script>-->
+<!-- End Script for IFDO -->
+
+<!-- Start Script for IFDO
+<script type='text/javascript'>
+	var _NB_gs = 'wlog.ifdo.co.kr';
+	var _NB_MKTCD = 'NJA4220253267';
+	var _NB_APPVER=''; /* 하이브리드 앱 버전 */
+	(function(a,b,c,d,e){var f;f=b.createElement(c),g=b.getElementsByTagName(c)[0];f.async=1;f.src=d;
+		f.setAttribute('charset','utf-8');
+		g.parentNode.insertBefore(f,g)})(window,document,'script','//script.ifdo.co.kr/jfullscript.js');
+</script>-->
+<!-- End Script for IFDO -->
+<script type="text/javascript" src="//wcs.pstatic.net/wcslog.js"></script>
+<script type="text/javascript">
+	if (!wcs_add) var wcs_add = {};
+	wcs_add["wa"] = "1cde9aabbe1fb60";
+	if(window.wcs) {
+		wcs_do();
+	}
+</script>
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5HVMVKZ"
+				  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+</body>
+</html>

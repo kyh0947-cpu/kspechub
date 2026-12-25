@@ -1,0 +1,166 @@
+{
+ "tests": {
+  "토큰절감 [circuit-breaker] markdown −64.5% / MCP −88.0%": {
+   "ok": true,
+   "detail": "HTML 10053 → MD 3565 → MCP 1204 tokens"
+  },
+  "토큰절감 [cable] markdown −65.3% / MCP −85.3%": {
+   "ok": true,
+   "detail": "HTML 9302 → MD 3232 → MCP 1372 tokens"
+  },
+  "토큰절감 [distribution-panel] markdown −67.6% / MCP −82.6%": {
+   "ok": true,
+   "detail": "HTML 6048 → MD 1961 → MCP 1052 tokens"
+  },
+  "토큰절감 [smps] markdown −64.3% / MCP −84.4%": {
+   "ok": true,
+   "detail": "HTML 7725 → MD 2759 → MCP 1208 tokens"
+  },
+  "토큰절감 [terminal-block] markdown −66.8% / MCP −80.8%": {
+   "ok": true,
+   "detail": "HTML 6477 → MD 2153 → MCP 1246 tokens"
+  },
+  "토큰절감 [gov-support] markdown −55.8% / MCP −83.3%": {
+   "ok": true,
+   "detail": "HTML 8181 → MD 3620 → MCP 1365 tokens"
+  },
+  "토큰절감 item 페이지": {
+   "ok": true,
+   "detail": "평균 30.4% (min 24.8% / max 44.3%)"
+  }
+ },
+ "token_savings": {
+  "tokenizer": "tiktoken:cl100k_base",
+  "categories": {
+   "circuit-breaker": {
+    "html_tokens": 10053,
+    "markdown_tokens": 3565,
+    "markdown_reduction_pct": 64.5,
+    "mcp_compare_tokens": 1204,
+    "mcp_compare_reduction_pct": 88.0,
+    "mcp_search_tokens": 1192,
+    "mcp_search_reduction_pct": 88.1,
+    "html_chars": 21918,
+    "markdown_chars": 5292
+   },
+   "cable": {
+    "html_tokens": 9302,
+    "markdown_tokens": 3232,
+    "markdown_reduction_pct": 65.3,
+    "mcp_compare_tokens": 1372,
+    "mcp_compare_reduction_pct": 85.3,
+    "mcp_search_tokens": 1194,
+    "mcp_search_reduction_pct": 87.2,
+    "html_chars": 20343,
+    "markdown_chars": 4856
+   },
+   "distribution-panel": {
+    "html_tokens": 6048,
+    "markdown_tokens": 1961,
+    "markdown_reduction_pct": 67.6,
+    "mcp_compare_tokens": 1052,
+    "mcp_compare_reduction_pct": 82.6,
+    "mcp_search_tokens": 911,
+    "mcp_search_reduction_pct": 84.9,
+    "html_chars": 13406,
+    "markdown_chars": 3177
+   },
+   "smps": {
+    "html_tokens": 7725,
+    "markdown_tokens": 2759,
+    "markdown_reduction_pct": 64.3,
+    "mcp_compare_tokens": 1208,
+    "mcp_compare_reduction_pct": 84.4,
+    "mcp_search_tokens": 1083,
+    "mcp_search_reduction_pct": 86.0,
+    "html_chars": 17446,
+    "markdown_chars": 4355
+   },
+   "terminal-block": {
+    "html_tokens": 6477,
+    "markdown_tokens": 2153,
+    "markdown_reduction_pct": 66.8,
+    "mcp_compare_tokens": 1246,
+    "mcp_compare_reduction_pct": 80.8,
+    "mcp_search_tokens": 1084,
+    "mcp_search_reduction_pct": 83.3,
+    "html_chars": 14563,
+    "markdown_chars": 3236
+   },
+   "gov-support": {
+    "html_tokens": 8181,
+    "markdown_tokens": 3620,
+    "markdown_reduction_pct": 55.8,
+    "mcp_compare_tokens": 1365,
+    "mcp_compare_reduction_pct": 83.3,
+    "mcp_search_tokens": 1071,
+    "mcp_search_reduction_pct": 86.9,
+    "html_chars": 17325,
+    "markdown_chars": 5780
+   }
+  },
+  "items": {
+   "n": 45,
+   "mean_markdown_to_html_pct": 30.4,
+   "min_markdown_to_html_pct": 24.8,
+   "max_markdown_to_html_pct": 44.3,
+   "sample": [
+    {
+     "id": "kspec:kr:terminal:boyoung-20a-10p",
+     "html_tokens": 3165,
+     "md_tokens": 785,
+     "ratio_pct": 24.8
+    },
+    {
+     "id": "kspec:kr:terminal:boyoung-20a-15p",
+     "html_tokens": 3165,
+     "md_tokens": 785,
+     "ratio_pct": 24.8
+    },
+    {
+     "id": "kspec:kr:terminal:boyoung-20a-20p",
+     "html_tokens": 3165,
+     "md_tokens": 785,
+     "ratio_pct": 24.8
+    },
+    {
+     "id": "kspec:kr:notice:bizinfo-pbln_000000000128534",
+     "html_tokens": 4993,
+     "md_tokens": 2193,
+     "ratio_pct": 43.9
+    },
+    {
+     "id": "kspec:kr:notice:bizinfo-pbln_000000000128540",
+     "html_tokens": 4760,
+     "md_tokens": 2101,
+     "ratio_pct": 44.1
+    },
+    {
+     "id": "kspec:kr:notice:bizinfo-pbln_000000000128526",
+     "html_tokens": 4723,
+     "md_tokens": 2091,
+     "ratio_pct": 44.3
+    }
+   ]
+  },
+  "totals": {
+   "html_tokens": 47786,
+   "markdown_tokens": 17290,
+   "markdown_reduction_pct": 63.8,
+   "mcp_compare_reduction_pct": 84.4
+  }
+ },
+ "meta": {
+  "base_url": "https://kspechub.test",
+  "finished_at": "2026-12-25T20:31:23+09:00",
+  "items": 45,
+  "categories": {
+   "circuit-breaker": 9,
+   "cable": 8,
+   "distribution-panel": 4,
+   "smps": 7,
+   "terminal-block": 5,
+   "gov-support": 12
+  }
+ }
+}

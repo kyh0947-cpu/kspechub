@@ -1,0 +1,1007 @@
+"""K-SpecHub MVP v0.1 — 통합 테스트 & 토큰 절감 실측 (unittest).
+
+실행:
+    cd ai-hub-mvp && python3 -m unittest tests.test_mvp -v
+
+pytest 가 없어 표준 unittest + Starlette TestClient 를 사용한다.
+토큰 수는 tiktoken(cl100k_base)이 있으면 실제 인코딩, 없으면 문자 기반 추정치.
+결과 요약은 tests/results.json 에 저장된다.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+import unittest
+import warnings
+from pathlib import Path
+
+warnings.filterwarnings("ignore")
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from starlette.testclient import TestClient  # noqa: E402
+
+import server  # noqa: E402
+from categories import CATEGORIES  # noqa: E402
+from normalizer import (  # noqa: E402
+    build_db,
+    parse_breaker_specs,
+    parse_cable_specs,
+    parse_smps_specs,
+    parse_terminal_specs,
+    vat_incl_price,
+)
+from schema import NULL_REASON_PREFIXES, ItemDB, null_reason_code  # noqa: E402
+
+BASE = "https://kspechub.test"
+RESULTS: dict = {"tests": {}, "token_savings": {}}
+
+try:  # 실제 토크나이저가 있으면 사용
+    import tiktoken
+
+    _ENC = tiktoken.get_encoding("cl100k_base")
+
+    def count_tokens(text: str) -> int:
+        return len(_ENC.encode(text))
+
+    TOKENIZER = "tiktoken:cl100k_base"
+except Exception:  # pragma: no cover - fallback
+    def count_tokens(text: str) -> int:
+        ascii_chars = sum(1 for c in text if ord(c) < 128)
+        other = len(text) - ascii_chars
+        return int(ascii_chars / 4 + other * 0.75)
+
+    TOKENIZER = "heuristic(chars)"
+
+
+def record_test(name: str, ok: bool, detail: str = "") -> None:
+    RESULTS["tests"][name] = {"ok": ok, "detail": detail}
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = server.create_app(base_url_override=BASE)
+        cls.client = TestClient(cls.app)
+        cls.store = cls.app.state.store
+        cls.db: ItemDB = cls.store.db()
+        cls.items = cls.db.items
+        cls.items_by_cat: dict[str, list] = {slug: cls.store.category_items(slug) for slug in CATEGORIES}
+
+    def rpc(self, method: str, params: dict | None = None, rpc_id: int = 1):
+        body = {"jsonrpc": "2.0", "id": rpc_id, "method": method}
+        if params is not None:
+            body["params"] = params
+        r = self.client.post("/mcp", json=body)
+        return r.status_code, (r.json() if r.content else None)
+
+    def call_tool(self, name: str, arguments: dict, rpc_id: int = 1):
+        st, r = self.rpc("tools/call", {"name": name, "arguments": arguments}, rpc_id)
+        self.assertEqual(st, 200)
+        self.assertIn("result", r, f"expected result, got {r}")
+        return r["result"]
+
+
+# ==========================================================================
+# 1. 스키마 · 정규화 파이프라인
+# ==========================================================================
+
+class TestSchemaAndNormalizer(Base):
+    def test_01_dataset_loaded_and_validates(self):
+        self.assertIsInstance(self.db, ItemDB)
+        self.assertGreaterEqual(len(self.items), 30, "실측 품목·공고가 30건 이상이어야 함")
+        self.assertEqual(set(self.items_by_cat.keys()), set(CATEGORIES.keys()))
+        for slug, its in self.items_by_cat.items():
+            self.assertGreaterEqual(len(its), 1, f"{slug} 카테고리 비어 있음")
+
+    def test_02_three_layer_structure(self):
+        allowed_codes = set(NULL_REASON_PREFIXES)
+        for it in self.items:
+            raw = it.model_dump()
+            for key in ("identity", "normalized_attributes", "provenance_and_trust", "null_reason"):
+                self.assertIn(key, raw)
+            self.assertRegex(it.identity.id, r"^kspec:kr:[a-z0-9-]+:[a-z0-9][a-z0-9._-]*$")
+            self.assertTrue(it.normalized_attributes.spec_summary_ko)
+            self.assertIn(it.provenance_and_trust.trust_grade, ("A", "B", "C"))
+            self.assertTrue(it.provenance_and_trust.sources, f"{it.identity.id} 에 출처 없음")
+            for s in it.provenance_and_trust.sources:
+                self.assertTrue(s.url.startswith("http"), f"bad source url {s.url}")
+            for k, v in it.null_reason.items():
+                self.assertIn(null_reason_code(v), allowed_codes, f"{it.identity.id} {k}={v}")
+
+    def test_03_unique_ids(self):
+        ids = [it.identity.id for it in self.items]
+        self.assertEqual(len(ids), len(set(ids)), "정규 ID 중복")
+
+    def test_04_required_categories_have_items(self):
+        for slug in ("circuit-breaker", "cable", "distribution-panel", "smps", "terminal-block", "gov-support"):
+            self.assertIn(slug, CATEGORIES)
+            self.assertGreaterEqual(len(self.items_by_cat[slug]), 3, f"{slug} 항목이 너무 적음")
+
+    def test_05_breaker_family_normalized(self):
+        breakers = [it for it in self.items_by_cat["circuit-breaker"]]
+        for it in breakers:
+            a = it.normalized_attributes.attributes
+            self.assertIn("rated_current_a", a, it.identity.id)
+            self.assertIn(a.get("kind"), ("ELCB", "MCCB"), it.identity.id)
+            # 값이 없으면 0 이 아니라 null_reason 에 사유가 있어야 한다
+            for key in ("poles", "breaking_capacity_ka"):
+                if key not in a:
+                    self.assertIn(f"attributes.{key}", it.null_reason, f"{it.identity.id}: {key} 누락 & null_reason 없음")
+
+    def test_06_jeb_e2s_merged_cross_supplier(self):
+        it = self.store.item("kspec:kr:breaker:jinhung-jeb-e2s-20a-2p")
+        self.assertIsNotNone(it)
+        self.assertGreaterEqual(len(it.offers), 2, "영스엠알오+아이마켓 오퍼가 한 정규 ID로 병합되어야 함")
+        suppliers = {o.supplier_id for o in it.offers}
+        self.assertGreaterEqual(len(suppliers), 2)
+        self.assertTrue(it.provenance_and_trust.cross_checked)
+        prices = {o.supplier_name: o.price_krw for o in it.offers}
+        self.assertEqual(prices.get("아이마켓"), 6700)
+        self.assertEqual(prices.get("영스엠알오"), 5850)
+
+    def test_07_tfrcv_4c_three_suppliers(self):
+        it = self.store.item("kspec:kr:cable:tfr-cv-2_5sq-4c-1m")
+        self.assertIsNotNone(it)
+        self.assertEqual(len(it.offers), 3)
+        a = it.normalized_attributes.attributes
+        self.assertEqual(a["conductor_area_sqmm"], 2.5)
+        self.assertEqual(a["cores"], 4)
+        self.assertEqual(a["length_m"], 1)
+        self.assertEqual(a["cable_type"], "TFR-CV")
+
+    def test_08_vat_conversion_rules(self):
+        self.assertEqual(vat_incl_price(6700, False), 7370)
+        self.assertEqual(vat_incl_price(4620, True), 4620)
+        self.assertIsNone(vat_incl_price(5850, None))
+        # 아이마켓 SCH-32: 6,100 VAT 별도 → 6,710
+        it = self.store.item("kspec:kr:breaker:seoul-sanjeon-sch-32-20a-2p")
+        self.assertEqual(it.offers[0].price_krw_vat_incl, 6710)
+
+    def test_09_price_summary_consistency(self):
+        for it in self.items:
+            if it.offers:
+                ps = it.price_summary
+                self.assertIsNotNone(ps)
+                self.assertEqual(ps.n_offers, len(it.offers))
+                self.assertLessEqual(ps.min_krw, ps.median_krw)
+                self.assertLessEqual(ps.median_krw, ps.max_krw)
+                self.assertIn(ps.basis, ("price_krw_vat_incl", "listed_price_vat_unverified"))
+            else:
+                self.assertIsNone(it.price_summary)
+
+    def test_10_null_reason_present_for_missing_vat(self):
+        # ysmro JEB-E2S: VAT 미표기 → 오퍼는 있지만 VAT 미표기 오퍼가 섞임
+        it = self.store.item("kspec:kr:breaker:jinhung-jeb-e2s-20a-2p")
+        vat_flags = {o.supplier_name: o.vat_included for o in it.offers}
+        self.assertIsNone(vat_flags["영스엠알오"])
+        self.assertFalse(vat_flags["아이마켓"])
+        # savetax 분전반(나라장터 재게시): VAT 미표기 + 등급 B
+        panel = self.store.item("kspec:kr:panel:yonggwang-yk-dist-s")
+        self.assertIsNotNone(panel)
+        self.assertEqual(panel.provenance_and_trust.trust_grade, "B")
+        self.assertEqual(panel.offers[0].price_type, "g2b_mas_contract")
+        self.assertIn("offers.vat_included", panel.null_reason)
+        self.assertEqual(panel.identity.identifiers.get("g2b_item_id"), "22411419")
+
+    def test_11_gov_support_null_reason_and_fields(self):
+        notices = self.items_by_cat["gov-support"]
+        self.assertGreaterEqual(len(notices), 10)
+        for it in notices:
+            a = it.normalized_attributes.attributes
+            self.assertIn(a.get("status"), ("open", "upcoming", "closed", "unknown"))
+            self.assertTrue(a.get("application_end"))
+            self.assertEqual(null_reason_code(it.null_reason.get("offers")), "not_applicable")
+            self.assertEqual(it.provenance_and_trust.trust_grade, "A")
+        open_like = [it for it in notices if it.normalized_attributes.attributes["status"] in ("open", "upcoming")]
+        self.assertGreaterEqual(len(open_like), 8)
+
+    def test_12_parser_unit_tests(self):
+        b = parse_breaker_specs("누전차단기 20A 2.5kA 2P")
+        self.assertEqual((b["kind"], b["rated_current_a"], b["breaking_capacity_ka"], b["poles"]), ("ELCB", 20, 2.5, 2))
+        b2 = parse_breaker_specs("LS일렉트릭 배선용차단기 ABE32Fb 30A 2.5kA 2P 50AF")
+        self.assertEqual(b2["kind"], "MCCB")
+        self.assertEqual(b2["frame_af"], 50)
+        c = parse_cable_specs("TFR-CV 2.5SQ X 4C 1M단위")
+        self.assertEqual((c["cable_type"], c["conductor_area_sqmm"], c["cores"], c["length_m"]), ("TFR-CV", 2.5, 4, 1))
+        c2 = parse_cable_specs("LS전선 F-CV 2.5SQ×1C 1M (트레이용)")
+        self.assertEqual(c2["cable_type"], "F-CV")
+        s = parse_smps_specs("삼원액트 IOLink SMPS PSR120-24 24V 5A 120W")
+        self.assertEqual((s["output_voltage_v"], s["output_current_a"], s["output_power_w"]), (24, 5, 120))
+        t = parse_terminal_specs("전오전기 고정식 단자대 20A 20P")
+        self.assertEqual((t["rated_current_a"], t["positions_p"]), (20, 20))
+
+    def test_13_normalizer_merges_duplicates_from_raw_records(self):
+        raw = [
+            {"category": "circuit-breaker", "supplier_key": "a", "supplier_name": "A", "source_url": "https://a.test/1",
+             "retrieved_at": "2026-12-25T10:00:00+09:00", "trust_grade": "C", "raw_title": "테스트 누전차단기 20A 2.5kA 2P",
+             "brand": "테스트전기", "mpn": "T-20", "price_krw": 10000, "vat_included": True},
+            {"category": "circuit-breaker", "supplier_key": "b", "supplier_name": "B", "source_url": "https://b.test/2",
+             "retrieved_at": "2026-12-25T11:00:00+09:00", "trust_grade": "C", "raw_title": "테스트 누전차단기 20A 2.5kA 2P2E",
+             "brand": "테스트전기", "mpn": "T-20", "price_krw": 9000, "vat_included": False},
+        ]
+        db = build_db(raw)
+        self.assertEqual(len(db.items), 1)
+        it = db.items[0]
+        self.assertEqual(len(it.offers), 2)
+        self.assertEqual(it.price_summary.min_krw, 9900)  # 9000×1.1
+        self.assertEqual(it.price_summary.max_krw, 10000)
+        self.assertTrue(it.provenance_and_trust.cross_checked)
+        self.assertEqual(it.price_summary.n_offers, 2)
+
+
+# ==========================================================================
+# 2. 콜드스타트 유입 장치
+# ==========================================================================
+
+class TestColdStart(Base):
+    def test_20_robots_ai_bots_allowed(self):
+        r = self.client.get("/robots.txt")
+        self.assertEqual(r.status_code, 200)
+        txt = r.text
+        for bot in ("OAI-SearchBot", "PerplexityBot", "Claude-SearchBot", "Googlebot", "Yeti"):
+            block = re.search(rf"User-agent: {re.escape(bot)}\s*\nAllow: /", txt)
+            self.assertIsNotNone(block, f"robots.txt 에 {bot} Allow: / 없음")
+        self.assertIn(f"Sitemap: {BASE}/sitemap.xml", txt)
+
+    def test_21_sitemap_lists_all_compare_and_item_urls(self):
+        r = self.client.get("/sitemap.xml")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("application/xml", r.headers["content-type"])
+        xml = r.text
+        for slug in CATEGORIES:
+            self.assertIn(f"<loc>{BASE}/compare/{slug}</loc>", xml)
+        for it in self.items:
+            self.assertIn(f"<loc>{BASE}/item/{it.identity.id}</loc>", xml)
+        n_locs = xml.count("<loc>")
+        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1)
+
+    def test_22_llms_txt_tool_guide(self):
+        r = self.client.get("/llms.txt")
+        self.assertEqual(r.status_code, 200)
+        t = r.text
+        for tool in ("search_specs", "compare_items", "get_provenance", "prepare_rfq"):
+            self.assertIn(tool, t)
+        self.assertIn(f"{BASE}/mcp", t)
+        for slug in CATEGORIES:
+            self.assertIn(f"{BASE}/compare/{slug}.md", t)
+        self.assertIn("claude mcp add", t)
+
+    def test_23_well_known_mcp_json(self):
+        r = self.client.get("/.well-known/mcp.json")
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual(d["transport"]["type"], "streamable-http")
+        self.assertEqual(d["transport"]["endpoint"], f"{BASE}/mcp")
+        self.assertEqual(d["transport"]["authentication"], "none")
+        self.assertEqual([t["name"] for t in d["tools"]], ["search_specs", "compare_items", "get_provenance", "prepare_rfq"])
+        self.assertIn("instructions", d)
+        self.assertEqual(d["itemCount"], len(self.items))
+
+    def test_24_static_data_json(self):
+        r = self.client.get("/data/items.json")
+        self.assertEqual(r.status_code, 200)
+        d = r.json()
+        self.assertEqual(len(d["items"]), len(self.items))
+        it = self.items[0]
+        r2 = self.client.get(f"/data/items/{it.identity.id}.json")
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.json()["identity"]["id"], it.identity.id)
+
+    def test_25_indexnow_key_file_served(self):
+        cfg = json.loads((ROOT / "indexnow.json").read_text(encoding="utf-8"))
+        r = self.client.get(f"/{cfg['key']}.txt")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.text.strip(), cfg["key"])
+        r2 = self.client.get("/not-the-key.txt")
+        self.assertEqual(r2.status_code, 404)
+
+    def test_26_indexnow_script_dryrun_and_selftest(self):
+        import subprocess
+
+        p = subprocess.run([sys.executable, str(ROOT / "indexnow_ping.py"), "--self-test"],
+                           capture_output=True, text=True, cwd=str(ROOT))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("9/9 passed", p.stdout)
+        p2 = subprocess.run([sys.executable, str(ROOT / "indexnow_ping.py"), "--limit", "25"],
+                            capture_output=True, text=True, cwd=str(ROOT))
+        self.assertEqual(p2.returncode, 0, p2.stdout + p2.stderr)
+        self.assertIn("DRY-RUN", p2.stdout)
+        self.assertIn("형식 검증 : 통과", p2.stdout)
+        preview = json.loads((ROOT / "data" / "indexnow_payload_preview.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(preview["urlList"]), 25)
+        self.assertIn("keyLocation", preview)
+
+    def test_27_registry_manifest_files_valid(self):
+        man = ROOT / "registry_manifest"
+        server_json = json.loads((man / "server.json").read_text(encoding="utf-8"))
+        self.assertIn("remotes", server_json)
+        self.assertEqual(server_json["remotes"][0]["type"], "streamable-http")
+        self.assertEqual(server_json["version"], "0.1.0")
+        cfg = json.loads((man / "install" / "mcp_config.json").read_text(encoding="utf-8"))
+        self.assertIn("kspechub", cfg["mcpServers"])
+        dl = (man / "install" / "cursor_deeplink.txt").read_text(encoding="utf-8").strip()
+        self.assertTrue(dl.startswith("cursor://anysphere.cursor-deeplink/mcp/install?name=kspechub&config="))
+        import base64
+
+        cfg_b64 = dl.split("config=", 1)[1]
+        decoded = json.loads(base64.b64decode(cfg_b64).decode())
+        self.assertEqual(decoded["mcpServers"]["kspechub"]["url"], "https://mcp.kspechub.kr/mcp")
+        self.assertTrue((man / "install" / "SKILL.md").exists())
+        pkg = json.loads((man / "npx_bridge" / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(pkg["bin"]["kspechub-mcp"], "./index.js")
+        self.assertTrue((man / "npx_bridge" / "index.js").exists())
+
+
+# ==========================================================================
+# 3. Pull: SSR HTML + JSON-LD + 마크다운 미러
+# ==========================================================================
+
+class TestPullSurfaces(Base):
+    def test_30_compare_html_each_category(self):
+        for slug in CATEGORIES:
+            r = self.client.get(f"/compare/{slug}")
+            self.assertEqual(r.status_code, 200, slug)
+            self.assertIn("text/html", r.headers["content-type"])
+            html = r.text
+            self.assertIn("<h1>", html)
+            self.assertIn('id="answer"', html)
+            self.assertIn(f'<link rel="alternate" type="text/markdown" href="{BASE}/compare/{slug}.md">', html)
+            # 모든 항목 링크가 HTML에 있어야 크롤러가 내부 링크로 발견 가능
+            for it in self.items_by_cat[slug]:
+                self.assertIn(it.identity.id, html)
+            self.assertIn("verified", html.lower())
+
+    def test_31_compare_jsonld_dataset_and_items(self):
+        for slug in CATEGORIES:
+            html = self.client.get(f"/compare/{slug}").text
+            blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+            self.assertGreaterEqual(len(blocks), 2)
+            parsed = [json.loads(b) for b in blocks]
+            types = [p.get("@type") for p in parsed]
+            self.assertIn("Dataset", types)
+            self.assertIn("ItemList", types)
+            il = parsed[types.index("ItemList")]
+            self.assertEqual(il["numberOfItems"], len(self.items_by_cat[slug]))
+            first = il["itemListElement"][0]["item"]
+            expected_type = "GovernmentService" if slug == "gov-support" else "Product"
+            self.assertEqual(first["@type"], expected_type)
+            if slug != "gov-support":
+                self.assertIn("offers", first)
+                self.assertIn("additionalProperty", first)
+            ds = parsed[types.index("Dataset")]
+            self.assertEqual(ds["url"], f"{BASE}/compare/{slug}")
+            self.assertIn("dateModified", ds)
+
+    def test_32_markdown_mirror_each_category(self):
+        for slug in CATEGORIES:
+            r = self.client.get(f"/compare/{slug}.md")
+            self.assertEqual(r.status_code, 200, slug)
+            self.assertIn("text/markdown", r.headers["content-type"])
+            md = r.text
+            self.assertTrue(md.startswith("# "))
+            self.assertIn("## 비교표", md)
+            self.assertIn("|---|", md)
+            for it in self.items_by_cat[slug]:
+                self.assertIn(it.identity.id, md)
+            self.assertIn("http", md)
+
+    def test_33_accept_text_markdown_matches_md_mirror(self):
+        for slug in CATEGORIES:
+            md = self.client.get(f"/compare/{slug}.md").text
+            r = self.client.get(f"/compare/{slug}", headers={"Accept": "text/markdown"})
+            self.assertEqual(r.status_code, 200)
+            self.assertIn("text/markdown", r.headers["content-type"])
+            self.assertEqual(r.text, md)
+
+    def test_34_item_html_and_markdown(self):
+        it = self.store.item("kspec:kr:breaker:jinhung-jeb-e2s-20a-2p")
+        r = self.client.get(f"/item/{it.identity.id}")
+        self.assertEqual(r.status_code, 200)
+        html = r.text
+        self.assertIn(it.identity.canonical_name_ko, html)
+        self.assertIn("https://www.imarket.co.kr/p/1040009200", html)
+        self.assertIn("verified_at", html)
+        self.assertIn("null_reason", html)
+        self.assertIn("provenance_and_trust", html)
+        rmd = self.client.get(f"/item/{it.identity.id}.md")
+        self.assertEqual(rmd.status_code, 200)
+        self.assertIn("text/markdown", rmd.headers["content-type"])
+        md = rmd.text
+        self.assertIn(it.identity.id, md)
+        self.assertIn("## 판매처·단가", md)
+        self.assertIn("https://www.ysmro.com/goods/goods_view.php?goodsNo=1000012071", md)
+        self.assertIn("## null_reason", md)
+        self.assertIn("## 출처·신뢰·신선도", md)
+
+    def test_35_gov_notice_item_page(self):
+        it = self.store.item("kspec:kr:notice:bizinfo-pbln_000000000128540")
+        self.assertIsNotNone(it)
+        r = self.client.get(f"/item/{it.identity.id}")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("한국에너지공단", r.text)
+        self.assertIn("기후에너지환경부", r.text)
+        rmd = self.client.get(f"/item/{it.identity.id}.md")
+        self.assertIn("## 공고 정보", rmd.text)
+        self.assertIn("not_applicable", rmd.text)
+
+    def test_36_html_home_and_404(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        for slug in CATEGORIES:
+            self.assertIn(f"/compare/{slug}", r.text)
+        r404 = self.client.get("/compare/does-not-exist")
+        self.assertEqual(r404.status_code, 404)
+        r404b = self.client.get("/item/kspec:kr:breaker:nope")
+        self.assertEqual(r404b.status_code, 404)
+        r404c = self.client.get("/compare/does-not-exist.md")
+        self.assertEqual(r404c.status_code, 404)
+        r404d = self.client.get("/item/kspec:kr:breaker:nope", headers={"Accept": "text/markdown"})
+        self.assertEqual(r404d.status_code, 404)
+        self.assertIn("text/markdown", r404d.headers["content-type"])
+
+    def test_37_html_is_server_rendered_without_js(self):
+        html = self.client.get("/compare/smps").text
+        self.assertNotIn("<script>", html.replace('<script type="application/ld+json">', ""))
+        self.assertIn("PSR120-24", html)
+        # JSON-LD 외의 실행 스크립트가 없어야 크롤러가 그대로 읽음
+        scripts = re.findall(r"<script[^>]*>", html)
+        self.assertTrue(all('type="application/ld+json"' in s for s in scripts), scripts)
+
+
+# ==========================================================================
+# 4. Push: 원격 MCP (JSON-RPC 2.0)
+# ==========================================================================
+
+class TestMCP(Base):
+    def test_40_initialize_and_notification(self):
+        st, r = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                        "clientInfo": {"name": "unittest", "version": "1.0"}})
+        self.assertEqual(st, 200)
+        res = r["result"]
+        self.assertEqual(res["protocolVersion"], "2025-06-18")
+        self.assertEqual(res["serverInfo"]["name"], "kspechub")
+        self.assertIn("tools", res["capabilities"])
+        self.assertIn("차단기", res["instructions"])
+        r_notif = self.client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
+        self.assertEqual(r_notif.status_code, 202)
+        self.assertEqual(r_notif.content, b"")
+        st, r_ping = self.rpc("ping")
+        self.assertEqual(r_ping["result"], {})
+
+    def test_41_tools_list(self):
+        st, r = self.rpc("tools/list")
+        self.assertEqual(st, 200)
+        tools = r["result"]["tools"]
+        self.assertEqual({t["name"] for t in tools}, {"search_specs", "compare_items", "get_provenance", "prepare_rfq"})
+        for t in tools:
+            self.assertEqual(t["inputSchema"]["type"], "object")
+            self.assertTrue(t["annotations"]["readOnlyHint"])
+            self.assertGreater(len(t["description"]), 80)
+        self.assertEqual(tools[1]["inputSchema"]["properties"]["item_ids"]["maxItems"], 5)
+
+    def test_42_search_specs_keyword_and_category(self):
+        res = self.call_tool("search_specs", {"query": "차단기 20A", "category": "circuit-breaker", "limit": 10})
+        text = res["content"][0]["text"]
+        self.assertFalse(res["isError"])
+        self.assertIn("kspec:kr:breaker:jinhung-jeb-e2s-20a-2p", text)
+        self.assertIn("kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p", text)
+        self.assertNotIn("kspec:kr:cable", text)
+        self.assertIn("확인 2026-12-25", text)
+
+    def test_43_search_specs_attribute_filters(self):
+        res = self.call_tool("search_specs", {"category": "circuit-breaker",
+                                               "filters": {"rated_current_a": 30, "poles": 2},
+                                               "limit": 20})
+        text = res["content"][0]["text"]
+        self.assertIn("BS32d 30A", text)
+        self.assertIn("ABE32Fb", text)
+        self.assertNotIn("20A 2.5kA", text)
+        res2 = self.call_tool("search_specs", {"category": "cable", "filters": {"max_price_krw": 1500}, "limit": 20})
+        t2 = res2["content"][0]["text"]
+        self.assertIn("tfr-cv-2_5sq-1c-1m", t2)
+        self.assertNotIn("4c-1m", t2)
+
+    def test_44_search_specs_gov_filters(self):
+        res = self.call_tool("search_specs", {"query": "스마트공장"})
+        self.assertIn("128526", res["content"][0]["text"])
+        res2 = self.call_tool("search_specs", {"category": "gov-support", "filters": {"closing_within_days": 10}, "limit": 20})
+        text = res2["content"][0]["text"]
+        # D-10 이내 공고만 (예: 2026-12-28 마감 충남 시장개척단 D-3)
+        self.assertIn("128527", text)
+        self.assertNotIn("128540", text)  # D-59 제외
+        res3 = self.call_tool("search_specs", {"category": "gov-support", "filters": {"status": "upcoming"}, "limit": 20})
+        self.assertIn("128540", res3["content"][0]["text"])
+
+    def test_45_compare_items(self):
+        ids = ["kspec:kr:breaker:jinhung-jeb-e2s-20a-2p",
+               "kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p",
+               "kspec:kr:breaker:ls-electric-bs32d-20a-2p"]
+        res = self.call_tool("compare_items", {"item_ids": ids})
+        text = res["content"][0]["text"]
+        self.assertFalse(res["isError"])
+        header = [l for l in text.splitlines() if l.startswith("| 항목 |")][0]
+        self.assertEqual(header.count("|"), 5)  # 항목 + 3열
+        self.assertIn("rated_current_a", text)
+        self.assertIn("breaking_capacity_ka", text)
+        self.assertIn("최저 7,370원", text)
+        self.assertIn("VAT 별도→7,920원", text)
+
+    def test_46_compare_items_max_five(self):
+        ids = [it.identity.id for it in self.items_by_cat["cable"][:7]]
+        res = self.call_tool("compare_items", {"item_ids": ids})
+        text = res["content"][0]["text"]
+        self.assertIn("최대 5개", text)
+        header = [l for l in text.splitlines() if l.startswith("| 항목 |")][0]
+        self.assertEqual(header.count("|"), 7)  # 항목 + 5열
+        ids_nonexist = self.call_tool("compare_items", {"item_ids": ["nope"]})
+        self.assertTrue(ids_nonexist["isError"])
+        self.assertIn("찾을 수 없는", ids_nonexist["content"][0]["text"])
+
+    def test_47_get_provenance(self):
+        res = self.call_tool("get_provenance", {"item_id": "kspec:kr:breaker:jinhung-jeb-e2s-20a-2p"})
+        text = res["content"][0]["text"]
+        self.assertIn("신뢰등급: C", text)
+        self.assertIn("verified_at", text)
+        self.assertIn("https://www.imarket.co.kr/p/1040009200", text)
+        self.assertIn("null_reason", text)
+        self.assertIn("offers.lead_time_days", text)
+        panel = self.call_tool("get_provenance", {"item_id": "kspec:kr:panel:yonggwang-yk-dist-s"})
+        self.assertIn("신뢰등급: B", panel["content"][0]["text"])
+        self.assertIn("나라장터", panel["content"][0]["text"])
+
+    def test_48_prepare_rfq(self):
+        res = self.call_tool("prepare_rfq", {"item_id": "kspec:kr:breaker:jinhung-jeb-e2s-20a-2p",
+                                              "quantity": 200, "delivery_area": "경기 성남시",
+                                              "desired_lead_time_days": 7, "buyer_note": "납기 우선"})
+        text = res["content"][0]["text"]
+        self.assertRegex(text, r"RFQ ID: rfq-[0-9a-f]{8}")
+        self.assertIn("요청 수량: 200 EA", text)
+        self.assertIn("납품 지역: 경기 성남시", text)
+        self.assertIn("전송되지 않았습니다", text)
+        self.assertIn("참고 단가", text)
+        self.assertIn("영스엠알오", text)
+        # 같은 입력 → 같은 RFQ ID (멱등)
+        res2 = self.call_tool("prepare_rfq", {"item_id": "kspec:kr:breaker:jinhung-jeb-e2s-20a-2p", "quantity": 200})
+        self.assertEqual(re.search(r"rfq-[0-9a-f]{8}", text).group(0), re.search(r"rfq-[0-9a-f]{8}", res2["content"][0]["text"]).group(0))
+        # 공고 항목은 RFQ 대상 아님
+        bad = self.call_tool("prepare_rfq", {"item_id": "kspec:kr:notice:kstartup-180030", "quantity": 1})
+        self.assertTrue(bad["isError"])
+
+    def test_49_jsonrpc_errors_and_batch(self):
+        r = self.client.post("/mcp", content=b"{not json", headers={"Content-Type": "application/json"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["error"]["code"], -32700)
+        st, r2 = self.rpc("tools/call", {"name": "unknown_tool", "arguments": {}})
+        self.assertEqual(r2["error"]["code"], -32602)
+        st, r3 = self.rpc("no/such/method")
+        self.assertEqual(r3["error"]["code"], -32601)
+        r4 = self.client.post("/mcp", json={"id": 1, "method": "tools/list"})  # jsonrpc 누락
+        self.assertEqual(r4.json()["error"]["code"], -32600)
+        batch = [
+            {"jsonrpc": "2.0", "id": 11, "method": "ping"},
+            {"jsonrpc": "2.0", "id": 12, "method": "tools/list"},
+            {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        ]
+        r5 = self.client.post("/mcp", json=batch)
+        self.assertEqual(r5.status_code, 200)
+        arr = r5.json()
+        self.assertEqual(len(arr), 2)
+        self.assertEqual(arr[0]["id"], 11)
+        self.assertEqual(arr[1]["id"], 12)
+        bad_args = self.call_tool("search_specs", {"category": "nope"})
+        self.assertTrue(bad_args["isError"])
+        self.assertIn("unknown category", bad_args["content"][0]["text"])
+
+    def test_50_openapi_and_health(self):
+        r = self.client.get("/openapi.json")
+        self.assertEqual(r.status_code, 200)
+        paths = r.json()["paths"]
+        for p in ("/mcp", "/compare/{category}", "/item/{item_id}", "/robots.txt", "/sitemap.xml", "/llms.txt",
+                  "/.well-known/mcp.json"):
+            self.assertIn(p, paths)
+        h = self.client.get("/health").json()
+        self.assertEqual(h["status"], "ok")
+        self.assertEqual(h["items"], len(self.items))
+
+
+# ==========================================================================
+# 5. 토큰 절감 실측
+# ==========================================================================
+
+class TestTokenSavings(Base):
+    def test_60_token_savings_measurement(self):
+        savings: dict = {"tokenizer": TOKENIZER, "categories": {}, "items": {}}
+        html_tokens_total = 0
+        md_tokens_total = 0
+        mcp_tokens_total = 0
+        for slug in CATEGORIES:
+            html = self.client.get(f"/compare/{slug}").text
+            md = self.client.get(f"/compare/{slug}.md").text
+            items = self.items_by_cat[slug]
+            ids5 = [it.identity.id for it in items[:5]]
+            res = self.call_tool("compare_items", {"item_ids": ids5})
+            mcp_text = res["content"][0]["text"]
+            q = {"circuit-breaker": "차단기", "cable": "전선", "distribution-panel": "분전반",
+                 "smps": "SMPS", "terminal-block": "단자대", "gov-support": "지원사업"}[slug]
+            res_s = self.call_tool("search_specs", {"query": q, "category": slug, "limit": 5})
+            search_text = res_s["content"][0]["text"]
+            h, m, mc, sc = count_tokens(html), count_tokens(md), count_tokens(mcp_text), count_tokens(search_text)
+            html_tokens_total += h
+            md_tokens_total += m
+            mcp_tokens_total += mc
+            savings["categories"][slug] = {
+                "html_tokens": h, "markdown_tokens": m, "markdown_reduction_pct": round((1 - m / h) * 100, 1),
+                "mcp_compare_tokens": mc, "mcp_compare_reduction_pct": round((1 - mc / h) * 100, 1),
+                "mcp_search_tokens": sc, "mcp_search_reduction_pct": round((1 - sc / h) * 100, 1),
+                "html_chars": len(html), "markdown_chars": len(md),
+            }
+            self.assertLess(m, h * 0.55, f"{slug}: 마크다운 미러가 HTML 대비 55% 미만이어야 함 ({m}/{h})")
+            self.assertLess(mc, h * 0.30, f"{slug}: MCP compare 응답이 HTML 대비 30% 미만이어야 함 ({mc}/{h})")
+
+        item_ratios = []
+        for it in self.items:
+            html = self.client.get(f"/item/{it.identity.id}").text
+            md = self.client.get(f"/item/{it.identity.id}.md").text
+            h, m = count_tokens(html), count_tokens(md)
+            item_ratios.append((m / h, it.identity.id, h, m))
+        item_ratios.sort()
+        ratios = [r[0] for r in item_ratios]
+        savings["items"] = {
+            "n": len(item_ratios),
+            "mean_markdown_to_html_pct": round(sum(ratios) / len(ratios) * 100, 1),
+            "min_markdown_to_html_pct": round(min(ratios) * 100, 1),
+            "max_markdown_to_html_pct": round(max(ratios) * 100, 1),
+            "sample": [{"id": i, "html_tokens": h, "md_tokens": m, "ratio_pct": round(r * 100, 1)}
+                       for r, i, h, m in item_ratios[:3] + item_ratios[-3:]],
+        }
+        savings["totals"] = {
+            "html_tokens": html_tokens_total,
+            "markdown_tokens": md_tokens_total,
+            "markdown_reduction_pct": round((1 - md_tokens_total / html_tokens_total) * 100, 1),
+            "mcp_compare_reduction_pct": round((1 - mcp_tokens_total / html_tokens_total) * 100, 1),
+        }
+        RESULTS["token_savings"] = savings
+
+        for slug, v in savings["categories"].items():
+            record_test(f"토큰절감 [{slug}] markdown −{v['markdown_reduction_pct']}% / MCP −{v['mcp_compare_reduction_pct']}%",
+                        True, f"HTML {v['html_tokens']} → MD {v['markdown_tokens']} → MCP {v['mcp_compare_tokens']} tokens")
+        record_test("토큰절감 item 페이지", True,
+                    f"평균 {savings['items']['mean_markdown_to_html_pct']}% (min {savings['items']['min_markdown_to_html_pct']}% / max {savings['items']['max_markdown_to_html_pct']}%)")
+
+
+# ==========================================================================
+# 6. 배포 패키징 (Dockerfile · render.yaml · .dockerignore)
+# ==========================================================================
+
+class TestDeploymentPackaging(unittest.TestCase):
+    def test_70_dockerfile_and_dockerignore(self):
+        df = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}", df)
+        self.assertIn("EXPOSE 8000", df)
+        self.assertIn("HEALTHCHECK", df)
+        self.assertIn("requirements.txt", df)
+        di = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+        for pat in (".venv/", "__pycache__/", "logs/"):
+            self.assertIn(pat, di)
+        req = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        for pkg in ("fastapi", "uvicorn", "pydantic", "httpx", "beautifulsoup4", "lxml", "jinja2"):
+            self.assertIn(pkg, req.lower())
+
+    def test_71_render_yaml_free_web_service(self):
+        ry = (ROOT / "render.yaml").read_text(encoding="utf-8")
+        self.assertIn("type: web", ry)
+        self.assertIn("runtime: python", ry)
+        self.assertIn("plan: free", ry)
+        self.assertRegex(ry, r"startCommand:\s*(?:python3 -m )?uvicorn server:app --host 0\.0\.0\.0 --port \$\{PORT:-8000\}")
+        self.assertRegex(ry, r"healthCheckPath:\s*/health")
+        self.assertIn("buildCommand:", ry)
+        self.assertIn("G2B_SERVICE_KEY", ry)
+        self.assertNotIn("\t", ry, "render.yaml 에 탭 문자 금지")
+
+    def test_72_server_main_respects_port_env(self):
+        src = (ROOT / "server.py").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("PORT"', src)
+        self.assertIn('os.environ.get("HOST"', src)
+
+
+# ==========================================================================
+# 7. configure_domain.py — 도메인·GitHub 계정 placeholder 치환/검증
+# ==========================================================================
+
+class TestConfigureDomain(unittest.TestCase):
+    DOMAIN = "mcp.example-test.kr"
+    DOMAIN2 = "spec.example-test.com"
+    GH = "yeongmog"
+    PLACEHOLDERS = ("mcp.kspechub.kr", "mcp.kspechub.example", "YOUR_GITHUB_USER")
+
+    def _copy_project(self, tmp: Path) -> Path:
+        import shutil
+
+        shutil.copy2(ROOT / "indexnow.json", tmp / "indexnow.json")
+        shutil.copytree(ROOT / "registry_manifest", tmp / "registry_manifest")
+        if (ROOT / "domain_config.json").exists():
+            shutil.copy2(ROOT / "domain_config.json", tmp / "domain_config.json")
+        return tmp
+
+    def _run(self, tmp: Path, *args: str):
+        import subprocess
+
+        return subprocess.run([sys.executable, str(ROOT / "configure_domain.py"), "--root", str(tmp), *args],
+                              capture_output=True, text=True, cwd=str(ROOT))
+
+    def _snapshot(self, tmp: Path) -> dict[str, bytes]:
+        files = ["indexnow.json", "domain_config.json", "registry_manifest/server.json",
+                 "registry_manifest/install/mcp_config.json", "registry_manifest/install/cursor_deeplink.txt",
+                 "registry_manifest/install/install_snippets.md", "registry_manifest/install/SKILL.md",
+                 "registry_manifest/README.md", "registry_manifest/npx_bridge/index.js"]
+        return {f: (tmp / f).read_bytes() for f in files if (tmp / f).exists()}
+
+    def test_73_dry_run_reports_without_writing(self):
+        import tempfile
+
+        real_before = (ROOT / "indexnow.json").read_bytes()
+        with tempfile.TemporaryDirectory() as td:
+            tmp = self._copy_project(Path(td))
+            before = self._snapshot(tmp)
+            p = self._run(tmp, "--domain", self.DOMAIN, "--github-user", self.GH)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertIn("DRY-RUN", p.stdout)
+            self.assertIn("IndexNow 페이로드 통과", p.stdout)
+            self.assertEqual(before, self._snapshot(tmp), "dry-run 은 파일을 바꾸면 안 됨")
+        self.assertEqual(real_before, (ROOT / "indexnow.json").read_bytes(), "실제 프로젝트 파일이 바뀌면 안 됨")
+
+    def test_74_apply_replaces_placeholders_and_check_passes(self):
+        import base64
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = self._copy_project(Path(td))
+            p = self._run(tmp, "--domain", f"https://{self.DOMAIN}/", "--github-user", "@" + self.GH, "--apply")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertIn("쓰기 완료", p.stdout)
+            self.assertIn("사후 검증", p.stdout)
+
+            idx = json.loads((tmp / "indexnow.json").read_text(encoding="utf-8"))
+            self.assertEqual(idx["host"], self.DOMAIN)
+            self.assertEqual(idx["key_location"], f"https://{self.DOMAIN}/{idx['key']}.txt")
+            srv = json.loads((tmp / "registry_manifest/server.json").read_text(encoding="utf-8"))
+            self.assertEqual(srv["name"], f"io.github.{self.GH}/kspechub")
+            self.assertEqual(srv["repository"]["url"], f"https://github.com/{self.GH}/kspechub")
+            self.assertEqual(srv["remotes"][0]["url"], f"https://{self.DOMAIN}/mcp")
+            cfg = json.loads((tmp / "registry_manifest/install/mcp_config.json").read_text(encoding="utf-8"))
+            self.assertEqual(cfg["mcpServers"]["kspechub"]["url"], f"https://{self.DOMAIN}/mcp")
+            dl = (tmp / "registry_manifest/install/cursor_deeplink.txt").read_text(encoding="utf-8").strip()
+            decoded = json.loads(base64.b64decode(dl.split("config=", 1)[1]).decode())
+            self.assertEqual(decoded, cfg)
+            for rel in ("registry_manifest/install/install_snippets.md", "registry_manifest/install/SKILL.md",
+                        "registry_manifest/npx_bridge/index.js"):
+                text = (tmp / rel).read_text(encoding="utf-8")
+                self.assertIn(f"https://{self.DOMAIN}/mcp", text, rel)
+            # placeholder 잔존 없음 (JSON·텍스트 전체)
+            for rel in ("indexnow.json", "registry_manifest/server.json", "registry_manifest/install/mcp_config.json",
+                        "registry_manifest/install/cursor_deeplink.txt", "registry_manifest/install/install_snippets.md",
+                        "registry_manifest/install/SKILL.md", "registry_manifest/README.md",
+                        "registry_manifest/npx_bridge/index.js"):
+                text = (tmp / rel).read_text(encoding="utf-8")
+                for tok in self.PLACEHOLDERS:
+                    self.assertNotIn(tok, text, f"{rel} 에 placeholder {tok} 잔존")
+
+            c = self._run(tmp, "--check")
+            self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+            self.assertNotIn("[FAIL]", c.stdout)
+            self.assertIn("통과", c.stdout)
+
+    def test_75_invalid_inputs_rejected(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = self._copy_project(Path(td))
+            for bad in (["--domain", "not a domain", "--github-user", self.GH],
+                        ["--domain", "https://x.example.kr/path", "--github-user", self.GH],
+                        ["--domain", self.DOMAIN, "--github-user", "bad--user"]):
+                p = self._run(tmp, *bad)
+                self.assertEqual(p.returncode, 1, f"{bad} → {p.stdout}")
+                self.assertIn("오류", p.stdout)
+            # 필수 인자 누락
+            p = self._run(tmp)
+            self.assertEqual(p.returncode, 1)
+
+    def test_76_reconfigure_idempotent_to_new_domain(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = self._copy_project(Path(td))
+            p1 = self._run(tmp, "--domain", self.DOMAIN, "--github-user", self.GH, "--apply")
+            self.assertEqual(p1.returncode, 0, p1.stdout + p1.stderr)
+            p2 = self._run(tmp, "--domain", self.DOMAIN2, "--github-user", self.GH, "--apply")
+            self.assertEqual(p2.returncode, 0, p2.stdout + p2.stderr)
+            idx = json.loads((tmp / "indexnow.json").read_text(encoding="utf-8"))
+            self.assertEqual(idx["host"], self.DOMAIN2)
+            self.assertEqual(idx["key_location"], f"https://{self.DOMAIN2}/{idx['key']}.txt")
+            for rel in ("registry_manifest/server.json", "registry_manifest/install/mcp_config.json",
+                        "registry_manifest/install/install_snippets.md", "registry_manifest/install/SKILL.md",
+                        "registry_manifest/npx_bridge/index.js"):
+                text = (tmp / rel).read_text(encoding="utf-8")
+                self.assertIn(f"https://{self.DOMAIN2}/mcp", text, rel)
+                self.assertNotIn(self.DOMAIN, text, f"{rel} 에 이전 도메인 잔존")
+            c = self._run(tmp, "--domain", self.DOMAIN2, "--github-user", self.GH, "--check")
+            self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+
+    def test_77_check_detects_unconfigured_placeholders(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = self._copy_project(Path(td))
+            # 아직 설정 안 된 상태에서는 placeholder 를 잡아내고 실패해야 한다
+            c = self._run(tmp, "--check")
+            self.assertEqual(c.returncode, 1, c.stdout)
+            self.assertIn("[FAIL]", c.stdout)
+            self.assertIn("placeholder 잔존 없음", c.stdout)
+
+
+# ==========================================================================
+# 8. 조달청 나라장터 OpenAPI (G2B_SERVICE_KEY) 스캐폴딩
+# ==========================================================================
+
+class TestG2BOpenAPI(unittest.TestCase):
+    def test_78_missing_key_falls_back_without_network(self):
+        import collector
+
+        def boom(url, params):  # 키가 없으면 호출되면 안 된다
+            raise AssertionError("transport must not be called without key")
+
+        log: list = []
+        recs = collector.collect_g2b(service_key="", transport=boom, log=log)
+        self.assertEqual(recs, [])
+        self.assertEqual(log[0]["outcome"], "skipped_missing_key")
+
+        # collect_all 오프라인 재구성: 기존 수집 그대로(49 raw → 45 items) + G2B 건너뜀 기록
+        saved = os.environ.pop("G2B_SERVICE_KEY", None)
+        try:
+            raw, cl = collector.collect_all(offline=True)
+        finally:
+            if saved is not None:
+                os.environ["G2B_SERVICE_KEY"] = saved
+        self.assertEqual(len(raw), 49)
+        self.assertEqual(len(build_db(raw).items), 45)
+        self.assertFalse(cl["g2b_openapi"]["enabled"])
+        self.assertEqual(cl["g2b_openapi"]["records"], 0)
+        self.assertTrue(any(r.get("key") == "g2b_openapi" and r.get("outcome") == "skipped_missing_key"
+                            for r in cl["requests"]))
+        self.assertTrue(any("조달청 나라장터 OpenAPI" in b["source"] for b in cl["blocked_or_skipped"]))
+
+    def test_79_key_present_fetches_and_promotes_trust_grade_A(self):
+        import collector
+
+        calls: list = []
+        rows = [
+            {"prdctClsfcNoNm": "누전차단기", "prdctSpecNm": "진흥전기 JEB-E2S 20A 2.5kA 2P2E", "prdctUnit": "개",
+             "prdctUprc": 6150, "cntrctCorpNm": "한국전기주식회사", "cntrctCorpBizno": "1234567890",
+             "prdctIdntNo": "22400001", "cntrctMthdNm": "다수공급자계약", "cntrctNo": "R26TA001",
+             "cntrctBgnDate": "2026-01-01", "cntrctEndDate": "2026-12-31"},
+            {"prdctClsfcNoNm": "누전차단기", "prdctSpecNm": "서울산전 SEH-32 20A 2.5kA 2P", "prdctUnit": "개",
+             "prdctUprc": "6,600", "cntrctCorpNm": "대한전기", "cntrctCorpBizno": "9998887777", "prdctIdntNo": "22400002"},
+            {"prdctClsfcNoNm": "사무용품", "prdctSpecNm": "볼펜 0.5mm", "prdctUprc": 500},  # 대상 카테고리 아님 → 제외
+        ]
+        payload = {"response": {"header": {"resultCode": "00", "resultMsg": "NORMAL_CODE"},
+                               "body": {"items": {"item": rows}, "totalCount": 3}}}
+
+        def transport(url, params):
+            calls.append((url, params))
+            return 200, payload
+
+        env = {"G2B_OPERATIONS": "mas", "G2B_QUERY_NAMES": "누전차단기", "G2B_MAX_PAGES": "1"}
+        from unittest.mock import patch
+
+        log: list = []
+        with patch.dict(os.environ, env):
+            recs = collector.collect_g2b(service_key="KEY%2B123%2Fabc%3D%3D", transport=transport, log=log)
+        self.assertEqual(len(calls), 1)
+        url, params = calls[0]
+        self.assertTrue(url.endswith("/getMASCntrctPrdctInfoList"))
+        self.assertEqual(params["serviceKey"], "KEY+123/abc==", "이미 인코딩된 키는 한 번 풀어서 넘김")
+        self.assertEqual(params["inqryDiv"], 1)
+        self.assertEqual(len(recs), 2)
+        r0 = recs[0]
+        self.assertEqual(r0["category"], "circuit-breaker")
+        self.assertEqual(r0["trust_grade"], "A")
+        self.assertEqual(r0["source_kind"], "public_api")
+        self.assertEqual(r0["price_type"], "g2b_mas_contract")
+        self.assertEqual(r0["brand"], "진흥전기")
+        self.assertEqual(r0["mpn"], "JEB-E2S")
+        self.assertEqual(r0["price_krw"], 6150)
+        self.assertEqual(r0["unit"], "EA")
+        self.assertIsNone(r0["vat_included"])
+        self.assertIn("offers.vat_included", r0["null_reason"])
+        self.assertEqual(r0["identifiers"]["g2b_item_id"], "22400001")
+        self.assertEqual(r0["identifiers"]["g2b_contract_no"], "R26TA001")
+        self.assertEqual(recs[1]["price_krw"], 6600)
+        self.assertEqual(recs[1]["mpn"], "SEH-32")
+        # 로그·source_url 어디에도 serviceKey 원문이 남지 않는다
+        blob = json.dumps(log, ensure_ascii=False) + json.dumps(recs, ensure_ascii=False)
+        self.assertNotIn("KEY+123", blob)
+        self.assertNotIn("KEY%2B", blob)
+        self.assertNotIn("serviceKey", blob)
+
+        # 기존 소매 레코드와 병합 → 신뢰등급 C → A 승격 + 공식 오퍼 추가
+        existing = json.loads((ROOT / "data/raw_records.json").read_text(encoding="utf-8"))
+        db = build_db(existing + recs)
+        by_id = {it.identity.id: it for it in db.items}
+        jeb = by_id["kspec:kr:breaker:jinhung-jeb-e2s-20a-2p"]
+        self.assertEqual(jeb.provenance_and_trust.trust_grade, "A")
+        self.assertTrue(any(o.source_kind == "public_api" and o.price_type == "g2b_mas_contract"
+                            and o.price_krw == 6150 for o in jeb.offers))
+        seh = by_id["kspec:kr:breaker:seoul-sanjeon-seh-32-20a-2p"]
+        self.assertEqual(seh.provenance_and_trust.trust_grade, "A")
+        self.assertIn(6600, [o.price_krw for o in seh.offers])
+
+    def test_80_api_error_and_http_error_do_not_crash(self):
+        import collector
+
+        err_payload = {"OpenAPI_ServiceResponse": {"cmmMsgHeader": {
+            "errMsg": "SERVICE ERROR", "returnAuthMsg": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR", "returnReasonCode": "30"}}}
+        from unittest.mock import patch
+
+        log: list = []
+        with patch.dict(os.environ, {"G2B_OPERATIONS": "mas", "G2B_QUERY_NAMES": "누전차단기", "G2B_MAX_PAGES": "1"}):
+            recs = collector.collect_g2b(service_key="k" * 20, transport=lambda u, p: (200, err_payload), log=log)
+            self.assertEqual(recs, [])
+            self.assertEqual(log[0]["outcome"], "api_error")
+            self.assertIn("SERVICE_KEY_IS_NOT_REGISTERED_ERROR", log[0]["resultCode"])
+
+            log2: list = []
+            recs2 = collector.collect_g2b(service_key="k" * 20, transport=lambda u, p: (500, {}), log=log2)
+            self.assertEqual(recs2, [])
+            self.assertEqual(log2[0]["outcome"], "http_500")
+
+            log3: list = []
+            recs3 = collector.collect_g2b(service_key="k" * 20,
+                                          transport=lambda u, p: (_ for _ in ()).throw(RuntimeError("timeout")), log=log3)
+            self.assertEqual(recs3, [])
+            self.assertEqual(log3[0]["outcome"], "error")
+
+    def test_81_g2b_parse_helpers(self):
+        import collector
+
+        self.assertEqual(collector._g2b_category("누전차단기", "20A"), "circuit-breaker")
+        self.assertEqual(collector._g2b_category("분전반용차단기", "30A"), "circuit-breaker")
+        self.assertEqual(collector._g2b_category("분전반", "20회로"), "distribution-panel")
+        self.assertEqual(collector._g2b_category("전력케이블", "TFR-CV 2.5SQ 4C"), "cable")
+        self.assertEqual(collector._g2b_category("직류전원장치", "SMPS 24V 5A"), "smps")
+        self.assertEqual(collector._g2b_category("단자대", "20A 20P"), "terminal-block")
+        self.assertIsNone(collector._g2b_category("사무용품", "볼펜"))
+        self.assertEqual(collector._g2b_guess_mpn("진흥전기 JEB-E2S 20A 2.5kA 2P2E"), "JEB-E2S")
+        self.assertEqual(collector._g2b_guess_mpn("서울산전 SEH-32 20A 2.5kA 2P"), "SEH-32")
+        self.assertEqual(collector._g2b_guess_mpn("LS일렉트릭 BS32d 15A 2.5kA 2P"), "BS32d")
+        self.assertEqual(collector._g2b_guess_mpn("용광전기 YK-DIST-S 20회로"), "YK-DIST-S")
+        self.assertIsNone(collector._g2b_guess_mpn("20A 2.5kA 2P 50AF"))
+        self.assertEqual(collector._g2b_unit("개"), "EA")
+        self.assertEqual(collector._g2b_unit("미터"), "M")
+        items, meta = collector._g2b_extract_items({"response": {"header": {"resultCode": "00"},
+                                                                  "body": {"items": {"item": {"a": 1}}, "totalCount": "1"}}})
+        self.assertEqual(items, [{"a": 1}])
+        self.assertEqual(meta["totalCount"], 1)
+        self.assertEqual(collector._g2b_extract_items({"response": {"header": {"resultCode": "00"}, "body": {"items": ""}}})[0], [])
+
+
+def tearDownModule():
+    RESULTS["meta"] = {
+        "base_url": BASE,
+        "finished_at": time.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+        "items": len(server.app.state.store.db().items),
+        "categories": {k: len(v) for k, v in
+                       ((s, server.app.state.store.category_items(s)) for s in CATEGORIES)},
+    }
+    out = Path(__file__).parent / "results.json"
+    out.write_text(json.dumps(RESULTS, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

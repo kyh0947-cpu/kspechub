@@ -1,0 +1,28 @@
+{
+  "name": "kspechub-mcp",
+  "version": "0.1.0",
+  "description": "Stdio bridge for the K-SpecHub remote MCP server — Korean electrical & distribution parts prices/specs and government support notices (차단기·전선·분전반·SMPS·단자대 · 지원사업 공고)",
+  "bin": {
+    "kspechub-mcp": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "korea",
+    "electrical",
+    "circuit-breaker",
+    "cable",
+    "distribution-panel",
+    "smps",
+    "terminal-block",
+    "g2b",
+    "government-support"
+  ],
+  "license": "MIT"
+}

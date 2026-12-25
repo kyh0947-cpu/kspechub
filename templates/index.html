@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>K-SpecHub — 한국 전기·배전자재·공공 지원사업 표준 비교 허브</h1>
+<p class="answer">
+  차단기·전선·분전반·SMPS·단자대 단가와 공공 지원사업 공고를 하나의 표준 스키마(정규 ID · 정규화 규격 · 가격유형 · VAT · 출처 · 검증시각 · null_reason)로
+  정규화해 <strong>SSR HTML · 마크다운 미러 · 원격 MCP</strong> 세 표면에 동시에 제공합니다.
+</p>
+<p class="meta">
+  <strong>데이터</strong> {{ n_items }}개 품목/공고 · 출처 {{ n_sources }}건 · 마지막 검증 {{ verified_at }} ·
+  스키마 v0.1 · <a href="{{ base }}/data/items.json">data/items.json</a>
+</p>
+
+<h2>카테고리 ({{ cards | length }})</h2>
+<div class="cards">
+{% for c in cards %}
+  <div class="card">
+    <h3><a href="{{ c.href }}">{{ c.name_ko }}</a></h3>
+    <p class="q">{{ c.question }}</p>
+    <p>{{ c.n }}개 항목 · 최근 검증 {{ c.latest or '—' }}</p>
+    <p class="links">
+      <a href="{{ c.href }}">HTML 비교표</a>
+      <a href="{{ c.md_href }}">.md 미러</a>
+      <a href="{{ base }}/compare/{{ c.slug }}">/compare/{{ c.slug }}</a>
+    </p>
+  </div>
+{% endfor %}
+</div>
+
+<h2>AI·에이전트가 쓰는 방법</h2>
+<pre class="mono"># 1) 원격 MCP (무인증·읽기 전용, JSON-RPC 2.0)
+curl -s -X POST {{ base }}/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# 2) 툴 호출 예: 차단기 20A 검색
+curl -s -X POST {{ base }}/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_specs","arguments":{"query":"차단기 20A","category":"circuit-breaker"}}}'
+
+# 3) Claude Code 한 줄 등록 (도메인 연결 후)
+claude mcp add --transport http kspechub https://mcp.example.kr/mcp
+
+# 4) 크롤러·AI 검색엔진용
+GET /compare/circuit-breaker.md   (또는 Accept: text/markdown)
+GET /item/kspec:kr:breaker:jinhung-jeb-e2s-20a-2p.md
+GET /llms.txt  ·  GET /.well-known/mcp.json  ·  GET /sitemap.xml  ·  GET /robots.txt</pre>
+
+<h2>엔드포인트</h2>
+<table>
+  <thead><tr><th>표면</th><th>경로</th><th>용도</th></tr></thead>
+  <tbody>
+    <tr><td>Pull · HTML</td><td class="mono">/compare/{category}</td><td>SSR 비교표 + JSON-LD(Dataset·ItemList·Product/GovernmentService)</td></tr>
+    <tr><td>Pull · Markdown</td><td class="mono">/compare/{category}.md</td><td>같은 데이터의 AI용 마크다운 비교표 (Accept: text/markdown 도 동일)</td></tr>
+    <tr><td>Pull · HTML/MD</td><td class="mono">/item/{id} · /item/{id}.md</td><td>개별 규격·단가·출처·검증시각·null_reason</td></tr>
+    <tr><td>Push · MCP</td><td class="mono">POST /mcp</td><td>search_specs · compare_items · get_provenance · prepare_rfq</td></tr>
+    <tr><td>Push · MCP 메타</td><td class="mono">/.well-known/mcp.json</td><td>서버·툴 정의, 호출 가이드</td></tr>
+    <tr><td>크롤러 안내</td><td class="mono">/llms.txt · /robots.txt · /sitemap.xml</td><td>AI 검색엔진·에이전트 진입점</td></tr>
+    <tr><td>정적 JSON</td><td class="mono">/data/items.json · /data/items/{id}.json</td><td>전체·개별 정규화 레코드</td></tr>
+  </tbody>
+</table>
+<p class="small">가격은 공개 페이지 표시가이며 견적·수량·시점에 따라 달라질 수 있습니다. 계약·투자 판단 전 원문 출처를 확인하세요.
+모든 가격 레코드에는 price_type · vat_included · verified_at · 출처 URL이 함께 붙습니다.</p>
+{% endblock %}

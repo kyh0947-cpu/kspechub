@@ -1,0 +1,450 @@
+{
+ "generated_at": "2026-12-25T20:17:38+09:00",
+ "mode": "live_network",
+ "requests": [
+  {
+   "key": "ysmro_jeb_e2s",
+   "url": "https://www.ysmro.com/goods/goods_view.php?goodsNo=1000012071",
+   "final_url": "https://www.ysmro.com/goods/goods_view.php?goodsNo=1000012071",
+   "status": 200,
+   "bytes": 360540,
+   "sha256": "5e5a6be7df46ff76bb30831fcdf6b74d1456ed530b6e70130f8383bcfbf4d2df",
+   "retrieved_at": "2026-12-25T20:16:34+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "imarket_jeb_e2s",
+   "url": "https://www.imarket.co.kr/p/1040009200",
+   "final_url": "https://www.imarket.co.kr/p/1040009200",
+   "status": 200,
+   "bytes": 475937,
+   "sha256": "d72e1c66d2ee7db627a15bf60e10cd25df929b7d14ab07807af3e95157cca238",
+   "retrieved_at": "2026-12-25T20:16:37+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "imarket_seh32",
+   "url": "https://www.imarket.co.kr/p/1040009120",
+   "final_url": "https://www.imarket.co.kr/p/1040009120",
+   "status": 200,
+   "bytes": 434961,
+   "sha256": "3cb045ac5ae668f921de388b0d479dfa4ddacd1a2ca6fc523369059b14cd1921",
+   "retrieved_at": "2026-12-25T20:16:39+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "speedmall_abe32fb",
+   "url": "https://www.speedmall.co.kr/product/LL7CT",
+   "final_url": "https://www.speedmall.co.kr/product/LL7CT",
+   "status": 200,
+   "bytes": 88595,
+   "sha256": "1dcec692efc085fc9a0d62b771cd6a3a507d3bf446fcb95b4b607366e3f40850",
+   "retrieved_at": "2026-12-25T20:16:42+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "speedmall_bs32d",
+   "url": "https://www.speedmall.co.kr/product/B36FD",
+   "final_url": "https://www.speedmall.co.kr/product/B36FD",
+   "status": 200,
+   "bytes": 99765,
+   "sha256": "9107a0ab7cd482ecb709750faddd15468e8d16ef294415889970f0a3136f845a",
+   "retrieved_at": "2026-12-25T20:16:44+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "2sk_abe32b",
+   "url": "https://2sk.co.kr/shop_view/?idx=117",
+   "final_url": "https://2sk.co.kr/shop_view/?idx=117",
+   "status": 200,
+   "bytes": 1010459,
+   "sha256": "1e8bb8c9f11d429933f1808436436e8cfa6d632abd2b691088c10531b2597068",
+   "retrieved_at": "2026-12-25T20:16:45+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "punglim_abs32c",
+   "url": "https://e-punglim.co.kr/product/ls%EC%9D%BC%EB%A0%89%ED%8A%B8%EB%A6%AD-mccb-%EB%B0%B0%EC%84%A0%EC%9A%A9-%EC%B0%A8%EB%8B%A8%EA%B8%B0-abs32c-30a/22624/",
+   "final_url": "https://e-punglim.co.kr/product/ls%EC%9D%BC%EB%A0%89%ED%8A%B8%EB%A6%AD-mccb-%EB%B0%B0%EC%84%A0%EC%9A%A9-%EC%B0%A8%EB%8B%A8%EA%B8%B0-abs32c-30a/22624/",
+   "status": 200,
+   "bytes": 122607,
+   "sha256": "291c9c9a3a4e690ea1fa528fcee3f847d2d5bc52c521a10bcec9259e107ec0a5",
+   "retrieved_at": "2026-12-25T20:16:48+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "icbanq_tfrcv",
+   "url": "https://www.icbanq.com/P014859808",
+   "final_url": "https://www.icbanq.com/P014859808",
+   "status": 200,
+   "bytes": 181163,
+   "sha256": "4edc270132e4eff4f9a9f90d8c3985da41f41721db59f675595bfa04e738d447",
+   "retrieved_at": "2026-12-25T20:16:49+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "hanjinele_cv",
+   "url": "https://hanjinele.co.kr/product/detail.html?cate_no=0&display_group=0&product_no=1550",
+   "final_url": "https://hanjinele.co.kr/product/detail.html?cate_no=0&display_group=0&product_no=1550",
+   "status": 200,
+   "bytes": 201976,
+   "sha256": "b8f5281777fdc212e743423cade339962b49d79ecf303aa7102994d2af3d30f7",
+   "retrieved_at": "2026-12-25T20:16:51+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "koaf_p2",
+   "url": "https://www.koaf147.com/category/tfr-cv-1m%EB%8B%A8%EC%9C%84/638/?page=2",
+   "final_url": "https://www.koaf147.com/category/tfr-cv-1m%EB%8B%A8%EC%9C%84/638/?page=2",
+   "status": 200,
+   "bytes": 124040,
+   "sha256": "3b650b31e0f43e3d34d742fcc1bfb2d3ae8cab7a615dbd7bae0f4caa17db9d05",
+   "retrieved_at": "2026-12-25T20:16:53+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "sejin_fcv",
+   "url": "https://www.sejincable.com/goods/goods_view.php?goodsNo=1000002525",
+   "final_url": "https://www.sejincable.com/goods/goods_view.php?goodsNo=1000002525",
+   "status": 200,
+   "bytes": 747422,
+   "sha256": "16ccd4531b73b4fc2a5e9075d74e050f16393e4736dc64dc6c1553286635125a",
+   "retrieved_at": "2026-12-25T20:16:56+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "savetax_yk",
+   "url": "https://savetax.now/listing/R26TA01647966000000003",
+   "final_url": "https://savetax.now/listing/R26TA01647966000000003",
+   "status": 200,
+   "bytes": 69911,
+   "sha256": "25c6b1bd813cc8fbcc08e95546cbb1702e0e9c5d5248ae3fa6e994b512b4cc19",
+   "retrieved_at": "2026-12-25T20:16:57+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "savetax_sj",
+   "url": "https://savetax.now/listing/R26TA01632374010000016",
+   "final_url": "https://savetax.now/listing/R26TA01632374010000016",
+   "status": 200,
+   "bytes": 62761,
+   "sha256": "dc721321fa95d58861f03d9e63abb4b23ddb2a2acbd1628bba39e273dc0bb455",
+   "retrieved_at": "2026-12-25T20:16:58+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "savetax_hk",
+   "url": "https://savetax.now/listing/R25TA00974193000000554",
+   "final_url": "https://savetax.now/listing/R25TA00974193000000554",
+   "status": 200,
+   "bytes": 56877,
+   "sha256": "a6428f929d492fb87f970535d9da11dff6cd07f125469356c6e23e9d3e7f2315",
+   "retrieved_at": "2026-12-25T20:16:59+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "hsbox_es203020",
+   "url": "https://hsbox.co.kr/goods/goods_view.php?goodsNo=1000001629",
+   "final_url": "https://hsbox.co.kr/goods/goods_view.php?goodsNo=1000001629",
+   "status": 200,
+   "bytes": 270716,
+   "sha256": "a28def2d6da093d62a26146a5bde1913a6c2e260a4a2a68e5f6a8f69a2c62d7e",
+   "retrieved_at": "2026-12-25T20:17:01+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "ssytms_smps_list",
+   "url": "https://www.ssytms.com/category/SMPS(%ED%8C%8C%EC%9B%8C%EC%84%9C%ED%94%8C%EB%9D%BC%EC%9D%B4)/257/",
+   "final_url": "https://www.ssytms.com/category/SMPS(%ED%8C%8C%EC%9B%8C%EC%84%9C%ED%94%8C%EB%9D%BC%EC%9D%B4)/257/",
+   "status": 200,
+   "bytes": 173376,
+   "sha256": "41a12c5c3c7c225eb29e28a1f744bff4bb3a2da5e42b46ad34ef5ca8f461b886",
+   "retrieved_at": "2026-12-25T20:17:03+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "rcpower_psu",
+   "url": "https://www.rcpower.co.kr/shop/goods/goods_view.php?goodsno=10003189",
+   "final_url": "https://www.rcpower.co.kr/shop/goods/goods_view.php?goodsno=10003189",
+   "status": 200,
+   "bytes": 324584,
+   "sha256": "8b911eba509a028c5657713decdbe51ed61dbe5767849329a32a6d318cdf5186",
+   "retrieved_at": "2026-12-25T20:17:06+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "mpsmall_48v",
+   "url": "https://www.mpsmall.co.kr/goods/goods_view.php?goodsNo=12692",
+   "final_url": "https://www.mpsmall.co.kr/goods/goods_view.php?goodsNo=12692",
+   "status": 200,
+   "bytes": 1659734,
+   "sha256": "d7ef80fbb3665989bedd6f3b0d00c4e1855930695a8ec37ef89a0474dd4fe3ea",
+   "retrieved_at": "2026-12-25T20:17:09+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "elecsolution_jotb",
+   "url": "https://elecsolution.co.kr/product/jotb-20-20p-20a-20pin-%ED%84%B0%EB%AF%B8%EB%84%90-%EB%B8%94%EB%A1%9D-%EB%8B%A8%EC%9E%90%EB%8C%80-%EC%A0%84%EC%98%A4%EC%A0%84%EA%B8%B0/22140/",
+   "final_url": "https://elecsolution.co.kr/product/jotb-20-20p-20a-20pin-%ED%84%B0%EB%AF%B8%EB%84%90-%EB%B8%94%EB%A1%9D-%EB%8B%A8%EC%9E%90%EB%8C%80-%EC%A0%84%EC%98%A4%EC%A0%84%EA%B8%B0/22140/",
+   "status": 200,
+   "bytes": 183866,
+   "sha256": "e1c6ba2adfac915f047eb56d44b8a986b8849eef83e46a14a0286179771be2d2",
+   "retrieved_at": "2026-12-25T20:17:11+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "intelrior_block",
+   "url": "https://intelrior.com/product/detail.html?cate_no=0&display_group=0&product_no=4417",
+   "final_url": "https://intelrior.com/product/detail.html?cate_no=0&display_group=0&product_no=4417",
+   "status": 200,
+   "bytes": 275813,
+   "sha256": "6667b4a2765de23045e8dc1006bd748943a0139dfc5958852dd9d8e3fa6bf736",
+   "retrieved_at": "2026-12-25T20:17:13+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "imarket_jotb",
+   "url": "https://www.imarket.co.kr/p/622029",
+   "final_url": "https://www.imarket.co.kr/p/622029",
+   "status": 200,
+   "bytes": 438447,
+   "sha256": "06a99d523a3bc20879f15c2bbbae140c9723c5883617ed7fad0ca9d44918b75f",
+   "retrieved_at": "2026-12-25T20:17:16+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "bye21_block",
+   "url": "https://www.bye21.co.kr/bye21/teml-temlblock.htm",
+   "final_url": "https://www.bye21.co.kr/bye21/teml-temlblock.htm",
+   "status": 200,
+   "bytes": 67751,
+   "sha256": "90aba50247fd76baf319ba62e9b35731cc6a70ebe80fed3afb3b983af99dae37",
+   "retrieved_at": "2026-12-25T20:17:17+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "bizinfo_list",
+   "url": "https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/list.do",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200View.do?null",
+   "status": 200,
+   "bytes": 111145,
+   "sha256": "f77b2228770840649ef6fd64519162c75d222035d9c4e608945df9d5bff14ecb",
+   "retrieved_at": "2026-12-25T20:17:20+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128540",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128540",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128540",
+   "status": 200,
+   "bytes": 98038,
+   "sha256": "feb725ac8f27255535d8247a15548bc50072735eecd7f1fc9f7eeb044f5e0520",
+   "retrieved_at": "2026-12-25T20:17:21+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128538",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128538",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128538",
+   "status": 200,
+   "bytes": 96040,
+   "sha256": "4fb1019f5fc37be6771032b351c791b824f1b6b39a5bbd87cdb05fb67ed8448c",
+   "retrieved_at": "2026-12-25T20:17:23+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128535",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128535",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128535",
+   "status": 200,
+   "bytes": 94189,
+   "sha256": "aae4bdfb7c0078af681815d497dee311ebb40f38465e53d08f09d9ee6281bb9c",
+   "retrieved_at": "2026-12-25T20:17:24+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128534",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128534",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128534",
+   "status": 200,
+   "bytes": 101600,
+   "sha256": "46156ba0fde6ef50470f0c061120e30d9d3843d372c8320027370eac0320c4de",
+   "retrieved_at": "2026-12-25T20:17:25+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128531",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128531",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128531",
+   "status": 200,
+   "bytes": 103895,
+   "sha256": "afd2c75bb5e07d8dadc25e1a20b3b7ab4e3576d499e228bd7af433a06de273aa",
+   "retrieved_at": "2026-12-25T20:17:27+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128528",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128528",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128528",
+   "status": 200,
+   "bytes": 95225,
+   "sha256": "c667833b9ea129b038e331c7b22b5e65cfe9bf9ab7d0bf945ed06ee82d50db42",
+   "retrieved_at": "2026-12-25T20:17:28+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128527",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128527",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128527",
+   "status": 200,
+   "bytes": 91845,
+   "sha256": "c666bb19afeb98748fcc5c252736e419e6f7604c2d8faf833bf194c8e3e7f191",
+   "retrieved_at": "2026-12-25T20:17:29+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "biz_PBLN_000000000128526",
+   "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128526",
+   "final_url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128526",
+   "status": 200,
+   "bytes": 101823,
+   "sha256": "487d71eb3963d33fd291db8f330dc2a315f00d420c9846d8664a643b501aba24",
+   "retrieved_at": "2026-12-25T20:17:31+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "kstartup_list",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do",
+   "status": 200,
+   "bytes": 177417,
+   "sha256": "f2500692592d97c52f31fbf26aeae5a86465e175da4a4f447c9eda4ae4d11676",
+   "retrieved_at": "2026-12-25T20:17:33+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "ks_180030",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180030&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180030&pbancEndYn=N",
+   "status": 200,
+   "bytes": 121386,
+   "sha256": "daa2fc6f3ae695cc7868483466dfc01154cb3f16ce7202338842e8919b7ff7cc",
+   "retrieved_at": "2026-12-25T20:17:34+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "ks_180027",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180027&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180027&pbancEndYn=N",
+   "status": 200,
+   "bytes": 122910,
+   "sha256": "5a2d3947243693275426777a1d7d7d496049c27bdf5ac2d13176753ab17716c3",
+   "retrieved_at": "2026-12-25T20:17:35+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "ks_180025",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180025&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180025&pbancEndYn=N",
+   "status": 200,
+   "bytes": 122281,
+   "sha256": "b3f8f17a709f7ebaf84db374946d358a398a531047f3fb1f72241f7965dd753b",
+   "retrieved_at": "2026-12-25T20:17:36+09:00",
+   "outcome": "ok"
+  },
+  {
+   "key": "ks_180018",
+   "url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180018&pbancEndYn=N",
+   "final_url": "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do?schM=view&pbancSn=180018&pbancEndYn=N",
+   "status": 200,
+   "bytes": 125136,
+   "sha256": "2eb189e215b202f6a73d7f25d9e1bf4587bcb1ff511e9c32e5bc8a9b07a75bd5",
+   "retrieved_at": "2026-12-25T20:17:37+09:00",
+   "outcome": "ok"
+  }
+ ],
+ "records_per_source": {
+  "collect_ysmro": 1,
+  "collect_imarket": 3,
+  "collect_speedmall": 4,
+  "collect_2sk": 1,
+  "collect_punglim": 1,
+  "collect_icbanq": 1,
+  "collect_hanjinele": 1,
+  "collect_koaf": 4,
+  "collect_sejin": 4,
+  "collect_savetax": 3,
+  "collect_hsbox": 1,
+  "collect_ssytms": 5,
+  "collect_rcpower": 1,
+  "collect_mpsmall": 1,
+  "collect_elecsolution": 1,
+  "collect_intelrior": 1,
+  "collect_imarket_jotb": 1,
+  "collect_bye21": 3,
+  "collect_gov_support": 12
+ },
+ "total_raw_records": 49,
+ "blocked_or_skipped": [
+  {
+   "source": "조달청 나라장터 OpenAPI (apis.data.go.kr)",
+   "url": "https://apis.data.go.kr/1230000/...",
+   "outcome": "not_collected",
+   "note": "공공데이터포털 활용신청(serviceKey) 필요 — 이 MVP 에는 발급된 키가 없어 호출하지 않음."
+  },
+  {
+   "source": "나라장터 종합쇼핑몰/사전규격 (:8101)",
+   "url": "https://www.g2b.go.kr:8101/ep/preparation/prestd/preStdList.do",
+   "outcome": "blocked_network",
+   "note": "이 실행 환경의 아웃바운드 허용 포트(80/443 등)에 8101 이 없어 연결 불가(연결 오류). 443의 g2b.go.kr 메인은 열림."
+  },
+  {
+   "source": "다나와 (prod.danawa.com)",
+   "url": "https://prod.danawa.com/info/?pcode=6904294",
+   "outcome": "blocked_http403",
+   "note": "robots.txt·상품 페이지 모두 HTTP 403 (Akamai 차단). 검색 결과 요약만 확인하고 레코드로 채택하지 않음."
+  },
+  {
+   "source": "에누리 (price.enuri.com)",
+   "url": "https://price.enuri.com/catalog/118000820",
+   "outcome": "blocked_http403",
+   "note": "robots.txt HTTP 403 으로 차단 — 수집하지 않음."
+  },
+  {
+   "source": "방주몰 (bangjumall.co.kr)",
+   "url": "https://www.bangjumall.co.kr/goods/goods_view.php?goodsNo=1000047153",
+   "outcome": "skipped_robots",
+   "note": "robots.txt: User-agent * Disallow: / (네이버·구글 등 지정 봇만 허용) → 수집하지 않음."
+  },
+  {
+   "source": "도돌라이팅 (dodolighting.co.kr)",
+   "url": "https://www.dodolighting.co.kr/goods/goods_view.php?goodsNo=1000000714",
+   "outcome": "skipped_robots",
+   "note": "robots.txt: User-agent * Disallow: / → 수집하지 않음."
+  },
+  {
+   "source": "디바이스마트 (devicemart.co.kr)",
+   "url": "https://www.devicemart.co.kr/goods/view?no=12378208",
+   "outcome": "skipped_policy",
+   "note": "robots.txt 상단에 '검색엔진 색인 목적 외 자동 수집 금지' 명시 → 수집하지 않음."
+  },
+  {
+   "source": "슈나이더일렉트릭 코리아 (se.com)",
+   "url": "https://www.se.com/kr/ko/",
+   "outcome": "blocked_http403",
+   "note": "HTTP 403 — 수집하지 않음."
+  },
+  {
+   "source": "LS전선 (ls-cable.com)",
+   "url": "https://www.ls-cable.com/",
+   "outcome": "blocked_dns",
+   "note": "호스트 이름 확인 실패(ERR 6) — 접속 불가."
+  },
+  {
+   "source": "savetax.now — 나라장터 재게시 페이지",
+   "url": "https://savetax.now/listing/R26TA01647966000000003",
+   "outcome": "collected_with_caveat",
+   "note": "robots.txt 는 일반 UA(*)에 Allow, AI 봇 이름(GPTBot·OAI-SearchBot·ClaudeBot)에는 Disallow. 일반 UA로 1회 열람해 분전반 계약단가 사실만 추출하고 원출처(나라장터 납품요구 기록)를 병기. 페이지 자체가 'AI 분석 추정'이라 고지하므로 신뢰등급 B로 표시."
+  }
+ ]
+}

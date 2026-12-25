@@ -1,0 +1,21 @@
+# 버전관리·가상환경·캐시
+.venv/
+venv/
+.git/
+.gitignore
+.pytest_cache/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 로컬 실행 산출물 (컨테이너에서는 새로 생성)
+logs/
+*.log
+*.tar.gz
+downloads/
+
+# 로컬 적용 기록·도구 파일
+domain_config.json
+Dockerfile
+.dockerignore

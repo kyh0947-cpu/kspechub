@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kspechub": {
+      "type": "http",
+      "url": "https://mcp.kspechub.kr/mcp"
+    }
+  }
+}

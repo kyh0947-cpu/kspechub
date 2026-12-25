@@ -1,0 +1,11 @@
+{
+  "host": "mcp.kspechub.example",
+  "key": "3680927d41da5d876273a233f201c403",
+  "key_location": "https://mcp.kspechub.example/3680927d41da5d876273a233f201c403.txt",
+  "endpoints": {
+    "bing": "https://www.bing.com/indexnow",
+    "naver": "https://searchadvisor.naver.com/indexnow",
+    "indexnow_shared": "https://api.indexnow.org/indexnow"
+  },
+  "note": "도메인 연결 후 host 와 key_location 의 host 를 실제 도메인으로 바꾸고, --live 로 제출하세요. key 는 8~128자 [a-zA-Z0-9-]."
+}
