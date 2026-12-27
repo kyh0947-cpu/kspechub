@@ -1,0 +1,23 @@
+name: keepalive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping kspechub
+        run: curl -fsS --retry 2 --retry-delay 5 --max-time 90 -o /dev/null -w "kspechub /health -> HTTP %{http_code} (%{time_total}s)\n" https://kspechub-5usd.onrender.com/health
+      - name: Ping ai-mall-mvp
+        if: always()
+        run: curl -fsS --retry 2 --retry-delay 5 --max-time 90 -o /dev/null -w "ai-mall-mvp /health -> HTTP %{http_code} (%{time_total}s)\n" https://ai-mall-mvp.onrender.com/health
