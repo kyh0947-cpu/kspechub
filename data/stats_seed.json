@@ -1,0 +1,13 @@
+{
+  "schema": "kspechub-stats-seed/1",
+  "as_of": "2026-12-27T16:17:00+09:00",
+  "basis": "Render 무료 플랜은 파일시스템이 임시(ephemeral)라 재배포·재시작 시 logs/stats.sqlite3(세션 DB)가 초기화됩니다. 이 파일은 초기화 전에 마지막으로 확인된 누적 스냅샷을 보관해 /stats 의 '누적 기준(시드 + 이번 세션)'을 이어가기 위한 시드입니다. 재배포 사이 유실 구간은 포함하지 않습니다.",
+  "sources": [
+    {"at": "2026-12-27T05:53:21+09:00", "note": "아침 스캔 /stats?format=json — total_hits 26 (MCP_Client 26, mcp 26)", "file": "downloads/scan_20261227/kspechub_stats.json"},
+    {"at": "2026-12-27T16:17:00+09:00", "note": "Day 2 keepalive 점검 시 /stats?format=json — total_hits 152 (MCP_Client 147·Other 3·Human/Browser 2), mcp requests 148. 이후 17:34 배포(2e2824e)로 DB 초기화", "file": "handoffs/🛠️-bing-크롤-해제-및-day-1-슬립-방지-점검/log.md"}
+  ],
+  "cumulative": {
+    "total_hits": 152,
+    "mcp_requests": 148
+  }
+}

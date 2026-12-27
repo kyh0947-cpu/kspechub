@@ -1191,6 +1191,19 @@ class TestStats(unittest.TestCase):
         self.assertEqual(d["by_day"][0]["total"], 6)
         self.assertEqual(len(d["recent"]), 6)
 
+    def test_91b_cumulative_seed_with_session(self):
+        # Day 6 선행: data/stats_seed.json(누적 시드) + 이번 세션 = 누적 기준
+        d = self.client.get("/stats?format=json").json()
+        cum = d["cumulative"]
+        self.assertTrue(cum["seed_loaded"])
+        self.assertEqual(cum["seed_as_of"], "2026-12-27T16:17:00+09:00")
+        self.assertEqual(cum["total_hits"], 152 + d["total_hits"])
+        self.assertEqual(cum["mcp_requests"], 148 + d["mcp"]["requests"])
+        html = self.client.get("/stats").text
+        self.assertIn("이번 배포 세션", html)
+        self.assertIn("누적 기준", html)
+        self.assertIn("시드 기준 2026-12-27T16:17:00+09:00", html)
+
     def test_92_html_page_and_privacy(self):
         import sqlite3
 

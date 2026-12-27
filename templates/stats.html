@@ -13,6 +13,16 @@
   {% if data.days %}최근 {{ data.days }}일 · {% endif %}총 <strong>{{ data.total_hits }}</strong>건 ·
   <a href="{{ base }}/stats?format=json{% if data.days %}&amp;days={{ data.days }}{% endif %}">JSON으로 보기</a>
 </p>
+{% if data.cumulative %}
+<p class="meta">
+  <strong>이번 배포 세션</strong>(현재 DB) {{ data.total_hits }}건 · MCP 요청 {{ data.mcp.requests }}건
+  {% if data.cumulative.seed_loaded %} —
+  <strong>누적 기준</strong>(시드 + 세션): <strong>{{ data.cumulative.total_hits }}</strong>건 · MCP 요청 {{ data.cumulative.mcp_requests }}건
+  <span class="badge">시드 기준 {{ data.cumulative.seed_as_of }}</span>
+  {% else %} — 누적 시드 없음(이번 세션만){% endif %}
+  <br><span class="small">재배포 시 세션 DB가 초기화되어 시드(data/stats_seed.json)로 누적 기준을 이어갑니다. 재배포 사이 유실 구간은 시드에 없으면 빠집니다.</span>
+</p>
+{% endif %}
 
 <h2>봇 그룹별 호출</h2>
 {% if data.by_bot %}

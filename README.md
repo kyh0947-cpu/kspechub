@@ -214,7 +214,7 @@ python3 configure_domain.py --check     # 17개 항목 PASS/FAIL (placeholder �
 | 소유확인 메타 태그 (`templates/base.html`) | `google-site-verification` · `msvalidate.01` · `naver-site-verification` 3종을 기본값으로 `<head>` 에 출력. 우선순위: 환경변수(`GOOGLE_SITE_VERIFICATION`·`BING_SITE_VERIFICATION`·`NAVER_SITE_VERIFICATION`) > `verification_meta.json`(같은 이름 또는 `google`/`bing`/`naver` 키) > 내장 기본값. 모두 비우면 출력 안 함 |
 | 테스트 | `TestStats` (봇/표면 분류·집계·프라이버시·robots) · `TestVerificationMeta` (기본값·환경변수/JSON 우선순위·미설정 시 미출력) |
 
-> Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로 `logs/stats.sqlite3` 통계는 재배포·재시작 시 초기화됩니다.
+> Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로 `logs/stats.sqlite3` 통계는 재배포·재시작 시 초기화됩니다. **Day 6 선행 보완(2026-12-27)**: `data/stats_seed.json`(누적 시드, `STATS_SEED_PATH` 로 변경 가능)을 읽어 `/stats`·`/stats?format=json` 의 `cumulative`에 '이번 배포 세션(현재 DB)' vs '누적 기준(시드 + 세션)'을 함께 표기합니다(재배포 사이 유실 구간은 시드에 없으면 빠짐). 시드 갱신은 `ai-mall-mvp/scripts/metrics_snapshot.py` 스냅샷과 함께 관리합니다.
 
 ### ⑥ 광고 슬롯 · `ads.txt` · 심사 필수 페이지 `/about` · `/privacy` (2026-12-25 추가)
 

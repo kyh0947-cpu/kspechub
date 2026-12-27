@@ -7,12 +7,15 @@
   (MCP 는 요청 method 와 `tools/call` 툴 이름별로 집계).
 - 저장 위치: 기본 `logs/stats.sqlite3` (환경변수 `STATS_DB_PATH` 로 변경 가능).
   Render 무료 플랜은 파일시스템이 임시(ephemeral)이므로 재배포·재시작 시 통계가 초기화된다.
+  → `data/stats_seed.json`(누적 시드, 환경변수 `STATS_SEED_PATH` 로 변경 가능)을 읽어 /stats 에
+    '이번 배포 세션(현재 DB)' vs '누적 기준(시드 + 현재 DB)'을 함께 표기한다.
 
 집계 결과는 `GET /stats` (HTML) · `GET /stats?format=json` (JSON) 으로 볼 수 있다.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -24,6 +27,7 @@ from normalizer import iso, now_kst
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DB_PATH = ROOT / "logs" / "stats.sqlite3"
+DEFAULT_SEED_PATH = ROOT / "data" / "stats_seed.json"
 
 # User-Agent 부분 문자열 → 봇 그룹 (위에서부터 먼저 일치하는 그룹 채택)
 BOT_RULES: list[tuple[str, tuple[str, ...]]] = [
@@ -117,12 +121,44 @@ def category_from_item_id(item_id: str | None) -> str | None:
 class StatsStore:
     """SQLite 기반 유입 통계 저장소 (가벼운 append-only)."""
 
-    def __init__(self, db_path: str | Path | None = None):
+    def __init__(self, db_path: str | Path | None = None, seed_path: str | Path | None = None):
         env_path = os.environ.get("STATS_DB_PATH", "").strip()
         self.db_path = Path(db_path or env_path or DEFAULT_DB_PATH)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        seed_env = os.environ.get("STATS_SEED_PATH", "").strip()
+        self.seed_path = Path(seed_path or seed_env or DEFAULT_SEED_PATH)
+        self.seed: dict[str, Any] | None = self._load_seed()
         self._lock = threading.Lock()
         self._init_schema()
+
+    def _load_seed(self) -> dict[str, Any] | None:
+        """data/stats_seed.json — 재배포로 DB 가 초기화되기 전 마지막 누적 스냅샷."""
+        try:
+            if self.seed_path and self.seed_path.exists():
+                raw = json.loads(self.seed_path.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    return raw
+        except (OSError, json.JSONDecodeError):
+            pass
+        return None
+
+    def _cumulative(self, total: int, mcp_total: int) -> dict[str, Any]:
+        seed = self.seed or {}
+        base = seed.get("cumulative") if isinstance(seed.get("cumulative"), dict) else {}
+        try:
+            seed_total = int(base.get("total_hits") or 0)
+        except (TypeError, ValueError):
+            seed_total = 0
+        try:
+            seed_mcp = int(base.get("mcp_requests") or 0)
+        except (TypeError, ValueError):
+            seed_mcp = 0
+        return {
+            "seed_loaded": bool(base), "seed_as_of": seed.get("as_of"),
+            "total_hits": seed_total + int(total or 0),
+            "mcp_requests": seed_mcp + int(mcp_total or 0),
+            "note": "누적 기준 = data/stats_seed.json(시드) + 현재 DB(이번 배포 세션). 재배포 사이 유실 구간은 시드에 없으면 빠집니다.",
+        }
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=10.0)
@@ -220,6 +256,7 @@ class StatsStore:
             "top_categories": top_categories,
             "top_items": top_items,
             "mcp": mcp,
+            "cumulative": self._cumulative(total, mcp_total),
             "recent": list(reversed(recent_rows)),
             "tracked_paths": ["/compare/*", "/item/*", "/llms.txt", "/llms-full.txt", "/mcp"],
             "privacy_note": "IP 주소·User-Agent 원문은 저장하지 않고 봇 그룹·경로·시각만 집계합니다.",
