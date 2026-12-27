@@ -353,4 +353,6 @@ ai-hub-mvp/
 - `sales_targets_20.md` · `sales_targets_20.csv` 는 `.gitignore` 대상으로, 사용자기록 전용이라 저장소에 포함하지 않는다.
 - `data/cache/` 에 원문 HTML 스냅샷(약 9MB)과 sha256 메타를 보관 — 수집 시점 재현·감사용. `collector.py --offline` 으로 네트워크 없이 DB 재구성 가능.
 - `tests/results.json`: 마지막 테스트 실행의 토큰 계측 원본.
+- `scripts/check_expired_grants.py` (Day 7): `data/items.json` 의 지원사업 공고(`gov-support`) 마감일(`application_end`·`application_period` 끝·`deadline`)을 기준일(기본: 오늘 KST)과 비교해 **마감 지난 공고(expired)**·**곧 마감(within-days, 기본 7일)**·**마감일 미표기**로 분류한다. `--as-of YYYY-MM-DD` · `--json` · `--out 파일` · `--fail-on-expired`(지난 공고 있으면 종료 코드 2). 2026-12-27 기준 공고 29건 · expired 0 · 7일 내 마감 9건.
+- 주간 결산: `ai-mall-mvp/scripts/metrics_snapshot.py --weekly-report` 가 K-SpecHub·AI Mall 스냅샷(`work/metrics/{date}.json`)을 모아 `work/metrics/week1-summary.md` 를 생성한다.
 - 이 MVP 는 전략서(`handoffs/🌐-ai-마크다운-표준화-유통허브-전략-분석/마크다운_유통허브_전략.md`)의 1순위 첫 쐐기(한국 전기·배전자재 + 공공조달·지원사업)를 실행한 **v0.1** 이며, 유료 결제·도메인·클라우드 배포는 포함하지 않습니다.

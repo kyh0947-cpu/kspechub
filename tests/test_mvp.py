@@ -1774,6 +1774,80 @@ class TestCoupangAndGuides(unittest.TestCase):
                 self.assertIn(self.URL_CAT, self.client.get("/compare/smps.md").text)
 
 
+class TestExpiredGrants(unittest.TestCase):
+    """Day 7: scripts/check_expired_grants.py — gov-support 마감일 판별."""
+
+    @staticmethod
+    def _item(iid, attrs, category="gov-support"):
+        return {"identity": {"id": iid, "canonical_name_ko": f"공고 {iid}", "category": category},
+                "normalized_attributes": {"attributes": attrs}}
+
+    def _items(self):
+        return [
+            self._item("n-past", {"application_start": "2026-12-01", "application_end": "2026-12-26", "status": "open"}),
+            self._item("n-today", {"application_start": "2026-12-20", "application_end": "2026-12-27"}),
+            self._item("n-soon", {"application_start": "2026-12-21", "application_end": "2026-12-30"}),
+            self._item("n-later", {"application_start": "2026-12-22", "application_end": "2027-01-20"}),
+            self._item("n-period", {"application_period": "2026-12-01 ~ 2026-12-25"}),
+            self._item("n-nodate", {"status": "open"}),
+            self._item("i-breaker", {"rated_current_a": 20}, category="circuit-breaker"),
+        ]
+
+    def test_a_classification(self):
+        from scripts.check_expired_grants import check_expired_grants
+        from datetime import date
+        res = check_expired_grants(self._items(), date(2026, 12, 27), within_days=7)
+        self.assertEqual(res["total_items"], 7)
+        self.assertEqual(res["grant_items"], 6)          # 비공고 항목은 제외
+        self.assertEqual(res["counts"]["expired"], 2)     # n-past, n-period
+        self.assertEqual({g["id"] for g in res["expired"]}, {"n-past", "n-period"})
+        self.assertEqual(res["expired"][0]["days_overdue"], 2)   # n-period (12-25 마감) 이 먼저 정렬
+        self.assertEqual(next(g for g in res["expired"] if g["id"] == "n-past")["days_overdue"], 1)
+        # 마감일 당일은 아직 신청 가능한 날(expired 아님) → 곧 마감으로
+        self.assertEqual({g["id"] for g in res["expiring_soon"]}, {"n-today", "n-soon"})
+        self.assertEqual({g["id"] for g in res["upcoming"]}, {"n-later"})
+        self.assertEqual([g["id"] for g in res["missing_date"]], ["n-nodate"])
+        self.assertEqual(next(g for g in res["expiring_soon"] if g["id"] == "n-today")["days_left"], 0)
+
+    def test_b_real_catalog_no_expired_yet(self):
+        from scripts.check_expired_grants import check_expired_grants, load_items, DEFAULT_ITEMS_PATH
+        from datetime import date
+        items = load_items(DEFAULT_ITEMS_PATH)
+        self.assertEqual(len(items), 447)
+        res = check_expired_grants(items, date(2026, 12, 27), within_days=7)
+        self.assertEqual(res["grant_items"], 29)
+        self.assertEqual(res["counts"]["expired"], 0)
+        self.assertEqual(res["counts"]["missing_date"], 0)
+        self.assertIn("kspec:kr:notice:kstartup-180017", {g["id"] for g in res["expiring_soon"]})
+        # 12-29 기준이면 12-27 마감 공고가 expired 로 잡힌다
+        res2 = check_expired_grants(items, date(2026, 12, 29), within_days=7)
+        self.assertGreaterEqual(res2["counts"]["expired"], 1)
+        first = res2["expired"][0]
+        self.assertEqual(first["id"], "kspec:kr:notice:kstartup-180017")
+        self.assertEqual(first["days_overdue"], 2)
+
+    def test_c_cli_json_out_and_exit_code(self):
+        import subprocess
+        script = ROOT / "scripts" / "check_expired_grants.py"
+        with tempfile.TemporaryDirectory(prefix="kspec_expired_test_") as td:
+            out = Path(td) / "expired.json"
+            # 기준일에 마감 지난 공고 없음 → exit 0
+            r0 = subprocess.run([sys.executable, str(script), "--as-of", "2026-12-27", "--json", "--out", str(out)],
+                                capture_output=True, text=True, timeout=60)
+            self.assertEqual(r0.returncode, 0, r0.stderr)
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(doc["as_of"], "2026-12-27")
+            self.assertEqual(doc["counts"]["expired"], 0)
+            self.assertEqual(doc["grant_items"], 29)
+            # --fail-on-expired: 지난 공고가 있으면 종료 코드 2
+            r2 = subprocess.run([sys.executable, str(script), "--as-of", "2027-01-05", "--json", "--fail-on-expired"],
+                                capture_output=True, text=True, timeout=60)
+            self.assertEqual(r2.returncode, 2, r2.stderr)
+            doc2 = json.loads(r2.stdout)
+            self.assertGreater(doc2["counts"]["expired"], 0)
+            self.assertTrue(all(g["application_end"] < "2027-01-05" for g in doc2["expired"]))
+
+
 def tearDownModule():
     RESULTS["meta"] = {
         "base_url": BASE,
