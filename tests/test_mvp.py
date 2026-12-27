@@ -1368,6 +1368,9 @@ class TestAdsAndLegalPages(unittest.TestCase):
         self.assertIn("id=\"contact\"", about.text)
         self.assertIn("운영자 연락처", about.text)
         self.assertIn('<link rel="canonical" href="https://kspechub.test/about">', about.text)
+        # Glama MCP 커넥터 백링크 (awesome-remote-mcp-servers PR 요건)
+        self.assertIn("https://glama.ai/mcp/connectors/io.github.kyh0947-cpu/kspechub", about.text)
+        self.assertIn("https://glama.ai/mcp/connectors/io.github.kyh0947-cpu/kspechub", self.client.get("/").text)
 
         privacy = self.client.get("/privacy")
         self.assertEqual(privacy.status_code, 200)

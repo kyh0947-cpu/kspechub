@@ -5,6 +5,8 @@
 > **① SSR HTML + JSON-LD · ② 마크다운 미러 · ③ 원격 MCP** 세 표면에 동시에 내보내는 허브.
 > 구현·실측일: **2026-12-25** · 폴더: `/workspace/ai-hub-mvp` (기존 폐기된 `hanjul-mvp`와 별개 프로젝트)
 
+> **MCP 커넥터(Glama)**: [K-SpecHub MCP connector](https://glama.ai/mcp/connectors/io.github.kyh0947-cpu/kspechub) · Official MCP Registry `io.github.kyh0947-cpu/kspechub` v0.1.0 · 원격 MCP `POST https://kspechub-5usd.onrender.com/mcp` (무인증·읽기 전용)
+
 - 실측 데이터: **447개 항목** (전기자재 418 + 지원사업 공고 29) · 가격 오퍼 425건 · 출처 486건 · **테스트 63/63 통과**
 - 2026-12-25 확장: 품목 45 → **447개** (카테고리 6 → 11), **유입 통계 `/stats`**(SQLite, 봇 그룹 분류), **검색엔진 소유확인 메타 태그** 3종 내장
 - 토큰 절감(실측, tiktoken cl100k_base): HTML 대비 **마크다운 미러 −57.4%**, **MCP 응답 −96.0%**
