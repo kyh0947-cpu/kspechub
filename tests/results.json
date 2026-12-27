@@ -1,233 +1,233 @@
 {
  "tests": {
-  "토큰절감 [circuit-breaker] markdown −59.0% / MCP −98.8%": {
+  "토큰절감 [circuit-breaker] markdown −59.0% / MCP −98.6%": {
    "ok": true,
-   "detail": "HTML 95197 → MD 39065 → MCP 1109 tokens"
+   "detail": "HTML 95240 → MD 39065 → MCP 1305 tokens"
   },
-  "토큰절감 [cable] markdown −68.2% / MCP −86.5%": {
+  "토큰절감 [cable] markdown −68.4% / MCP −84.6%": {
    "ok": true,
-   "detail": "HTML 10172 → MD 3232 → MCP 1372 tokens"
+   "detail": "HTML 10215 → MD 3232 → MCP 1575 tokens"
   },
-  "토큰절감 [distribution-panel] markdown −71.7% / MCP −84.8%": {
+  "토큰절감 [distribution-panel] markdown −71.8% / MCP −82.8%": {
    "ok": true,
-   "detail": "HTML 6918 → MD 1961 → MCP 1052 tokens"
+   "detail": "HTML 6961 → MD 1961 → MCP 1198 tokens"
   },
-  "토큰절감 [smps] markdown −63.3% / MCP −89.6%": {
+  "토큰절감 [smps] markdown −63.5% / MCP −88.1%": {
    "ok": true,
-   "detail": "HTML 11750 → MD 4308 → MCP 1225 tokens"
+   "detail": "HTML 11793 → MD 4308 → MCP 1400 tokens"
   },
-  "토큰절감 [terminal-block] markdown −70.7% / MCP −83.0%": {
+  "토큰절감 [terminal-block] markdown −70.9% / MCP −80.8%": {
    "ok": true,
-   "detail": "HTML 7347 → MD 2153 → MCP 1246 tokens"
+   "detail": "HTML 7390 → MD 2153 → MCP 1421 tokens"
   },
-  "토큰절감 [magnetic-contactor] markdown −56.2% / MCP −96.8%": {
+  "토큰절감 [magnetic-contactor] markdown −56.2% / MCP −96.2%": {
    "ok": true,
-   "detail": "HTML 35862 → MD 15710 → MCP 1149 tokens"
+   "detail": "HTML 35905 → MD 15710 → MCP 1369 tokens"
   },
-  "토큰절감 [relay-timer] markdown −56.3% / MCP −98.1%": {
+  "토큰절감 [relay-timer] markdown −56.3% / MCP −97.7%": {
    "ok": true,
-   "detail": "HTML 54374 → MD 23770 → MCP 1034 tokens"
+   "detail": "HTML 54417 → MD 23770 → MCP 1231 tokens"
   },
-  "토큰절감 [protective-relay] markdown −56.1% / MCP −97.1%": {
+  "토큰절감 [protective-relay] markdown −56.2% / MCP −96.6%": {
    "ok": true,
-   "detail": "HTML 40166 → MD 17631 → MCP 1181 tokens"
+   "detail": "HTML 40209 → MD 17631 → MCP 1384 tokens"
   },
-  "토큰절감 [inverter] markdown −57.1% / MCP −97.5%": {
+  "토큰절감 [inverter] markdown −57.1% / MCP −97.0%": {
    "ok": true,
-   "detail": "HTML 37996 → MD 16300 → MCP 958 tokens"
+   "detail": "HTML 38039 → MD 16300 → MCP 1140 tokens"
   },
-  "토큰절감 [spd] markdown −69.9% / MCP −87.3%": {
+  "토큰절감 [spd] markdown −70.1% / MCP −85.0%": {
    "ok": true,
-   "detail": "HTML 8045 → MD 2422 → MCP 1018 tokens"
+   "detail": "HTML 8088 → MD 2422 → MCP 1210 tokens"
   },
-  "토큰절감 [gov-support] markdown −50.3% / MCP −92.3%": {
+  "토큰절감 [gov-support] markdown −50.4% / MCP −91.6%": {
    "ok": true,
-   "detail": "HTML 16275 → MD 8094 → MCP 1246 tokens"
+   "detail": "HTML 16318 → MD 8094 → MCP 1366 tokens"
   },
   "토큰절감 item 페이지": {
    "ok": true,
-   "detail": "평균 21.9% (min 19.1% / max 39.7%)"
+   "detail": "평균 21.6% (min 18.9% / max 39.5%)"
   }
  },
  "token_savings": {
   "tokenizer": "tiktoken:cl100k_base",
   "categories": {
    "circuit-breaker": {
-    "html_tokens": 95197,
+    "html_tokens": 95240,
     "markdown_tokens": 39065,
     "markdown_reduction_pct": 59.0,
-    "mcp_compare_tokens": 1109,
-    "mcp_compare_reduction_pct": 98.8,
+    "mcp_compare_tokens": 1305,
+    "mcp_compare_reduction_pct": 98.6,
     "mcp_search_tokens": 1103,
     "mcp_search_reduction_pct": 98.8,
-    "html_chars": 217928,
+    "html_chars": 218036,
     "markdown_chars": 60114
    },
    "cable": {
-    "html_tokens": 10172,
+    "html_tokens": 10215,
     "markdown_tokens": 3232,
-    "markdown_reduction_pct": 68.2,
-    "mcp_compare_tokens": 1372,
-    "mcp_compare_reduction_pct": 86.5,
+    "markdown_reduction_pct": 68.4,
+    "mcp_compare_tokens": 1575,
+    "mcp_compare_reduction_pct": 84.6,
     "mcp_search_tokens": 1194,
     "mcp_search_reduction_pct": 88.3,
-    "html_chars": 22205,
+    "html_chars": 22313,
     "markdown_chars": 4856
    },
    "distribution-panel": {
-    "html_tokens": 6918,
+    "html_tokens": 6961,
     "markdown_tokens": 1961,
-    "markdown_reduction_pct": 71.7,
-    "mcp_compare_tokens": 1052,
-    "mcp_compare_reduction_pct": 84.8,
+    "markdown_reduction_pct": 71.8,
+    "mcp_compare_tokens": 1198,
+    "mcp_compare_reduction_pct": 82.8,
     "mcp_search_tokens": 911,
-    "mcp_search_reduction_pct": 86.8,
-    "html_chars": 15268,
+    "mcp_search_reduction_pct": 86.9,
+    "html_chars": 15376,
     "markdown_chars": 3177
    },
    "smps": {
-    "html_tokens": 11750,
+    "html_tokens": 11793,
     "markdown_tokens": 4308,
-    "markdown_reduction_pct": 63.3,
-    "mcp_compare_tokens": 1225,
-    "mcp_compare_reduction_pct": 89.6,
+    "markdown_reduction_pct": 63.5,
+    "mcp_compare_tokens": 1400,
+    "mcp_compare_reduction_pct": 88.1,
     "mcp_search_tokens": 1059,
     "mcp_search_reduction_pct": 91.0,
-    "html_chars": 26600,
+    "html_chars": 26708,
     "markdown_chars": 6836
    },
    "terminal-block": {
-    "html_tokens": 7347,
+    "html_tokens": 7390,
     "markdown_tokens": 2153,
-    "markdown_reduction_pct": 70.7,
-    "mcp_compare_tokens": 1246,
-    "mcp_compare_reduction_pct": 83.0,
+    "markdown_reduction_pct": 70.9,
+    "mcp_compare_tokens": 1421,
+    "mcp_compare_reduction_pct": 80.8,
     "mcp_search_tokens": 1084,
-    "mcp_search_reduction_pct": 85.2,
-    "html_chars": 16425,
+    "mcp_search_reduction_pct": 85.3,
+    "html_chars": 16533,
     "markdown_chars": 3236
    },
    "magnetic-contactor": {
-    "html_tokens": 35862,
+    "html_tokens": 35905,
     "markdown_tokens": 15710,
     "markdown_reduction_pct": 56.2,
-    "mcp_compare_tokens": 1149,
-    "mcp_compare_reduction_pct": 96.8,
+    "mcp_compare_tokens": 1369,
+    "mcp_compare_reduction_pct": 96.2,
     "mcp_search_tokens": 1172,
     "mcp_search_reduction_pct": 96.7,
-    "html_chars": 77866,
+    "html_chars": 77974,
     "markdown_chars": 23528
    },
    "relay-timer": {
-    "html_tokens": 54374,
+    "html_tokens": 54417,
     "markdown_tokens": 23770,
     "markdown_reduction_pct": 56.3,
-    "mcp_compare_tokens": 1034,
-    "mcp_compare_reduction_pct": 98.1,
+    "mcp_compare_tokens": 1231,
+    "mcp_compare_reduction_pct": 97.7,
     "mcp_search_tokens": 1055,
     "mcp_search_reduction_pct": 98.1,
-    "html_chars": 118463,
+    "html_chars": 118571,
     "markdown_chars": 35612
    },
    "protective-relay": {
-    "html_tokens": 40166,
+    "html_tokens": 40209,
     "markdown_tokens": 17631,
-    "markdown_reduction_pct": 56.1,
-    "mcp_compare_tokens": 1181,
-    "mcp_compare_reduction_pct": 97.1,
+    "markdown_reduction_pct": 56.2,
+    "mcp_compare_tokens": 1384,
+    "mcp_compare_reduction_pct": 96.6,
     "mcp_search_tokens": 1175,
     "mcp_search_reduction_pct": 97.1,
-    "html_chars": 88997,
+    "html_chars": 89105,
     "markdown_chars": 27262
    },
    "inverter": {
-    "html_tokens": 37996,
+    "html_tokens": 38039,
     "markdown_tokens": 16300,
     "markdown_reduction_pct": 57.1,
-    "mcp_compare_tokens": 958,
-    "mcp_compare_reduction_pct": 97.5,
+    "mcp_compare_tokens": 1140,
+    "mcp_compare_reduction_pct": 97.0,
     "mcp_search_tokens": 969,
-    "mcp_search_reduction_pct": 97.4,
-    "html_chars": 86692,
+    "mcp_search_reduction_pct": 97.5,
+    "html_chars": 86800,
     "markdown_chars": 26068
    },
    "spd": {
-    "html_tokens": 8045,
+    "html_tokens": 8088,
     "markdown_tokens": 2422,
-    "markdown_reduction_pct": 69.9,
-    "mcp_compare_tokens": 1018,
-    "mcp_compare_reduction_pct": 87.3,
+    "markdown_reduction_pct": 70.1,
+    "mcp_compare_tokens": 1210,
+    "mcp_compare_reduction_pct": 85.0,
     "mcp_search_tokens": 1043,
-    "mcp_search_reduction_pct": 87.0,
-    "html_chars": 17946,
+    "mcp_search_reduction_pct": 87.1,
+    "html_chars": 18054,
     "markdown_chars": 3843
    },
    "gov-support": {
-    "html_tokens": 16275,
+    "html_tokens": 16318,
     "markdown_tokens": 8094,
-    "markdown_reduction_pct": 50.3,
-    "mcp_compare_tokens": 1246,
-    "mcp_compare_reduction_pct": 92.3,
+    "markdown_reduction_pct": 50.4,
+    "mcp_compare_tokens": 1366,
+    "mcp_compare_reduction_pct": 91.6,
     "mcp_search_tokens": 937,
-    "mcp_search_reduction_pct": 94.2,
-    "html_chars": 33281,
+    "mcp_search_reduction_pct": 94.3,
+    "html_chars": 33389,
     "markdown_chars": 12725
    }
   },
   "items": {
    "n": 447,
-   "mean_markdown_to_html_pct": 21.9,
-   "min_markdown_to_html_pct": 19.1,
-   "max_markdown_to_html_pct": 39.7,
+   "mean_markdown_to_html_pct": 21.6,
+   "min_markdown_to_html_pct": 18.9,
+   "max_markdown_to_html_pct": 39.5,
    "sample": [
     {
      "id": "kspec:kr:spd:kangwon-nm-sp009-lkxyn",
-     "html_tokens": 3977,
+     "html_tokens": 4020,
      "md_tokens": 759,
-     "ratio_pct": 19.1
+     "ratio_pct": 18.9
     },
     {
      "id": "kspec:kr:terminal:boyoung-20a-10p",
-     "html_tokens": 4035,
+     "html_tokens": 4078,
      "md_tokens": 785,
-     "ratio_pct": 19.5
+     "ratio_pct": 19.2
     },
     {
      "id": "kspec:kr:terminal:boyoung-20a-15p",
-     "html_tokens": 4035,
+     "html_tokens": 4078,
      "md_tokens": 785,
-     "ratio_pct": 19.5
+     "ratio_pct": 19.2
     },
     {
      "id": "kspec:kr:notice:bizinfo-pbln_000000000128526",
-     "html_tokens": 5593,
+     "html_tokens": 5636,
      "md_tokens": 2091,
-     "ratio_pct": 37.4
+     "ratio_pct": 37.1
     },
     {
      "id": "kspec:kr:notice:bizinfo-pbln_000000000128534",
-     "html_tokens": 5863,
+     "html_tokens": 5906,
      "md_tokens": 2193,
-     "ratio_pct": 37.4
+     "ratio_pct": 37.1
     },
     {
      "id": "kspec:kr:notice:bizinfo-pbln_000000000128536",
-     "html_tokens": 5992,
+     "html_tokens": 6035,
      "md_tokens": 2381,
-     "ratio_pct": 39.7
+     "ratio_pct": 39.5
     }
    ]
   },
   "totals": {
-   "html_tokens": 324102,
+   "html_tokens": 324575,
    "markdown_tokens": 134646,
    "markdown_reduction_pct": 58.5,
-   "mcp_compare_reduction_pct": 96.1
+   "mcp_compare_reduction_pct": 95.5
   }
  },
  "meta": {
   "base_url": "https://kspechub.test",
-  "finished_at": "2026-12-25T23:11:40+09:00",
+  "finished_at": "2026-12-27T22:03:45+09:00",
   "items": 447,
   "categories": {
    "circuit-breaker": 138,

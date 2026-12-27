@@ -7,7 +7,7 @@
     "url": "https://github.com/kyh0947-cpu/kspechub",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "remotes": [
     {
       "type": "streamable-http",

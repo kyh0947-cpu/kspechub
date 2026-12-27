@@ -32,6 +32,14 @@ from affiliate import (
     parse_affiliate_links_json,
 )
 from categories import CATEGORIES
+from api import (
+    API_SERVER_VERSION,
+    build_api_index,
+    build_categories,
+    build_grants,
+    build_specs,
+    openapi_document,
+)
 from guides import GUIDES, GUIDE_BY_SLUG
 from mcp_tools import SERVER_INSTRUCTIONS, SERVER_NAME, SERVER_VERSION, handle_jsonrpc, mcp_well_known, TOOLS
 from normalizer import KST, iso, now_kst
@@ -41,6 +49,7 @@ from render import (
     compare_markdown,
     item_markdown,
     render_about_html,
+    render_api_html,
     render_compare_html,
     render_guide_html,
     render_guides_html,
@@ -273,6 +282,7 @@ def build_sitemap(base: str, store: Store) -> str:
     urls.append((f"{base}/llms.txt", db.generated_at[:10], "0.5"))
     urls.append((f"{base}/about", db.generated_at[:10], "0.4"))
     urls.append((f"{base}/privacy", db.generated_at[:10], "0.3"))
+    urls.append((f"{base}/api", db.generated_at[:10], "0.5"))
     urls.append((f"{base}/guides", db.generated_at[:10], "0.6"))
     for g in GUIDES:
         urls.append((f"{base}/guides/{g['slug']}", g.get("updated_at") or db.generated_at[:10], "0.5"))
@@ -333,6 +343,13 @@ def build_llms_txt(base: str, store: Store) -> str:
         f"- Claude Code: `claude mcp add --transport http kspechub {b}/mcp`",
         f"- Claude Desktop / Cursor / VS Code / Gemini CLI: `{{\"mcpServers\": {{\"kspechub\": {{\"url\": \"{b}/mcp\"}}}}}}`",
         "- npx(stdio 브리지): `npx -y kspechub-mcp` (환경변수 `KSPEC_HUB_URL` 설정)",
+        "",
+        "## 공개 JSON API v1 (v0.2.0 · 인증 키 없음 · 읽기 전용 · 무료)",
+        f"- 지원사업 공고 필터: GET {b}/api/v1/grants?status=active&closing_within_days=7&limit=20 — status(active·open·upcoming·closed·all) · closing_within_days · field · ministry · sector · source · q · as_of(YYYY-MM-DD) · limit(≤100) · offset",
+        f"- 전기·배전자재 규격·단가 검색: GET {b}/api/v1/specs?q=차단기%2020A&category=circuit-breaker&limit=20 — q · category · brand · max_price_krw · min_price_krw · verified_after · attr_<key>(예: attr_rated_current_a=20, attr_poles=2) · limit(≤100) · offset",
+        f"- 카테고리 목록: GET {b}/api/v1/categories",
+        f"- OpenAPI 3.1: {b}/api/v1/openapi.json · API 안내 인덱스: {b}/api/v1 · 사람용 문서: {b}/api",
+        "- 공고는 as_of 기준 status(open·upcoming·closed)·days_left를 재계산합니다. 가격은 price_type·VAT·verified_at, 없는 값은 null_reason을 함께 쓰세요.",
         "",
         "## 인용 규칙 (답변에 쓸 때 반드시)",
         "1. 가격은 항상 `price_type`(가격유형) · VAT 조건 · `verified_at`(확인 시각)과 함께 제시하세요.",
@@ -613,6 +630,68 @@ def create_app(data_file: Path | None = None, base_url_override: str | None = No
     def server_card(request: Request):
         base = _base_url(request, base_url_override)
         return JSONResponse(mcp_well_known(base, store.db()))
+
+    # ------------------------------ 공개 JSON API v1 (v0.2.0) ------------------------------
+    def _api_bad_request(message: str) -> JSONResponse:
+        return JSONResponse({"error": "invalid_parameter", "message": message}, status_code=400)
+
+    @app.get("/api/v1")
+    def api_index(request: Request):
+        base = _base_url(request, base_url_override)
+        return JSONResponse(build_api_index(base, store.db()))
+
+    @app.get("/api/v1/openapi.json")
+    def api_openapi(request: Request):
+        base = _base_url(request, base_url_override)
+        return JSONResponse(openapi_document(base))
+
+    @app.get("/api/v1/categories")
+    def api_categories(request: Request):
+        base = _base_url(request, base_url_override)
+        return JSONResponse(build_categories(store.db(), base))
+
+    @app.get("/api/v1/grants")
+    def api_grants(request: Request):
+        base = _base_url(request, base_url_override)
+        try:
+            return JSONResponse(build_grants(store.db(), base, dict(request.query_params)))
+        except ValueError as exc:
+            return _api_bad_request(str(exc))
+
+    @app.get("/api/v1/specs")
+    def api_specs(request: Request):
+        base = _base_url(request, base_url_override)
+        try:
+            return JSONResponse(build_specs(store.db(), base, dict(request.query_params)))
+        except ValueError as exc:
+            return _api_bad_request(str(exc))
+
+    @app.get("/api")
+    @app.get("/api/v1/docs")
+    def api_docs(request: Request):
+        base = _base_url(request, base_url_override)
+        db = store.db()
+        examples: dict[str, str] = {}
+        try:
+            g = build_grants(db, base, {"closing_within_days": "30", "limit": "1"})
+            if g["items"]:
+                it = g["items"][0]
+                examples["grants"] = json.dumps(
+                    {"as_of": g["as_of"], "total": g["total"], "count": g["count"], "items": [{
+                        k: it.get(k) for k in ("id", "title", "field", "ministry", "implementing_agency",
+                                               "application_start", "application_end", "status", "days_left", "d_day", "source_url")}]},
+                    ensure_ascii=False, indent=1)
+            s = build_specs(db, base, {"category": "circuit-breaker", "limit": "1"})
+            if s["items"]:
+                it = s["items"][0]
+                examples["specs"] = json.dumps(
+                    {"total": s["total"], "count": s["count"], "items": [{
+                        k: it.get(k) for k in ("id", "name_ko", "brand", "mpn", "category", "spec_summary_ko",
+                                               "price_summary", "provenance", "null_reason", "md_url")}]},
+                    ensure_ascii=False, indent=1)
+        except Exception:  # noqa: BLE001 - 예시 생성 실패가 문서 페이지를 막지 않는다
+            examples = {}
+        return HTMLResponse(render_api_html(base, verification_meta=verification_meta(), ads=ad_config(), examples=examples))
 
     # IndexNow 소유확인 키 파일: GET /{key}.txt  (마지막에 등록)
     @app.get("/{filename}")

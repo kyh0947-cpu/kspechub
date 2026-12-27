@@ -65,7 +65,7 @@ _SHORT_TO_SLUG = {
     "notice": "gov-support",
 }
 
-TRACKED_SURFACES = ("compare", "item", "llms", "llms_full", "mcp")
+TRACKED_SURFACES = ("compare", "item", "llms", "llms_full", "mcp", "api")
 
 
 def classify_bot(user_agent: str | None, path: str = "") -> str:
@@ -106,6 +106,8 @@ def classify_surface(path: str) -> tuple[str | None, str | None, str | None]:
         return "llms_full", None, None
     if path == "/mcp":
         return "mcp", None, None
+    if path == "/api" or path.startswith("/api/"):
+        return "api", None, None
     return None, None, None
 
 

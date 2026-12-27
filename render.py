@@ -799,3 +799,35 @@ def item_markdown(item: Item, base: str, affiliate: dict | None = None) -> str:
     lines.append("---")
     lines.append(f"HTML: {_item_url(b, item.identity.id)} · 비교 페이지: {_compare_url(b, item.identity.category)}")
     return "\n".join(lines) + "\n"
+
+
+def render_api_html(base: str, verification_meta: dict[str, str] | None = None,
+                    ads: dict[str, Any] | None = None,
+                    examples: dict[str, str] | None = None) -> str:
+    """사람용 공개 JSON API v1 문서(/api · /api/v1/docs)."""
+    from api import API_SERVER_VERSION, FIELD_NOTES
+    tpl = _env.get_template("api.html")
+    b = base.rstrip("/")
+    ld = {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "name": "K-SpecHub 공개 JSON API v1 문서",
+        "url": f"{b}/api",
+        "description": "K-SpecHub 공개 읽기 전용 JSON API v1: /api/v1/grants(지원사업 공고 필터) · /api/v1/specs(전기·배전자재 규격·단가 검색) · OpenAPI 문서.",
+        "isPartOf": {"@type": "WebSite", "name": "K-SpecHub", "url": b + "/"},
+    }
+    return tpl.render(
+        verification_meta=verification_meta or {},
+        ads=ads or {},
+        title="공개 JSON API v1 — 지원사업 공고·전기자재 규격 검색 | K-SpecHub",
+        description="K-SpecHub 공개 JSON API v1: GET /api/v1/grants(활성·마감 예정 지원사업 공고 필터), GET /api/v1/specs(전기·배전자재 규격·단가 검색), OpenAPI 3.1 문서. 인증 키 없음·읽기 전용·무료.",
+        canonical=f"{b}/api",
+        md_url=f"{b}/llms.txt",
+        jsonld=[json.dumps(ld, ensure_ascii=False)],
+        base=b,
+        categories=CATEGORIES,
+        api_version="v1",
+        server_version=API_SERVER_VERSION,
+        field_notes=FIELD_NOTES,
+        examples=examples or {},
+    )

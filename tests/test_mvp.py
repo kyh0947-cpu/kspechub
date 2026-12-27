@@ -329,8 +329,9 @@ class TestColdStart(Base):
         for it in self.items:
             self.assertIn(f"<loc>{BASE}/item/{it.identity.id}</loc>", xml)
         n_locs = xml.count("<loc>")
-        # 홈 + compare(HTML/.md) + item(HTML/.md) + llms.txt + /about + /privacy + /guides + /guides/{slug}
-        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1 + 2 + 1 + len(GUIDES))
+        # 홈 + compare(HTML/.md) + item(HTML/.md) + llms.txt + /about + /privacy + /guides + /guides/{slug} + /api(v0.2.0)
+        self.assertEqual(n_locs, 1 + 2 * len(CATEGORIES) + 2 * len(self.items) + 1 + 2 + 1 + len(GUIDES) + 1)
+        self.assertIn(f"<loc>{BASE}/api</loc>", xml)
         self.assertIn(f"<loc>{BASE}/about</loc>", xml)
         self.assertIn(f"<loc>{BASE}/privacy</loc>", xml)
         self.assertIn(f"<loc>{BASE}/guides</loc>", xml)
@@ -398,7 +399,7 @@ class TestColdStart(Base):
         server_json = json.loads((man / "server.json").read_text(encoding="utf-8"))
         self.assertIn("remotes", server_json)
         self.assertEqual(server_json["remotes"][0]["type"], "streamable-http")
-        self.assertEqual(server_json["version"], "0.1.0")
+        self.assertEqual(server_json["version"], "0.2.0")
         # G-14/G-15 피드백: 제목·설명에 한국어/영문 핵심 검색 키워드 포함
         self.assertIn("Korea Electrical Specs, Prices & Public Grants", server_json["title"])
         self.assertIn("한국 전기자재·지원사업", server_json["title"])
@@ -1775,6 +1776,173 @@ class TestCoupangAndGuides(unittest.TestCase):
                 os.environ["COUPANG_AFFILIATE_LINKS"] = json.dumps({self.ITEM_ID: self.URL, "smps": self.URL_CAT})
                 self.assertIn(self.URL, self.client.get(f"/item/{self.ITEM_ID}.md").text)
                 self.assertIn(self.URL_CAT, self.client.get("/compare/smps.md").text)
+
+
+class TestPublicJsonApi(Base):
+    """v0.2.0: 공개 읽기 전용 JSON API v1 — /api/v1/grants · /api/v1/specs · OpenAPI·문서."""
+
+    def test_01_api_index_docs_openapi_categories(self):
+        r = self.client.get("/api/v1")
+        self.assertEqual(r.status_code, 200)
+        idx = r.json()
+        self.assertEqual(idx["api_version"], "v1")
+        paths = [e["path"] for e in idx["endpoints"]]
+        self.assertIn("/api/v1/grants", paths)
+        self.assertIn("/api/v1/specs", paths)
+        # 사람용 문서 HTML (/api · /api/v1/docs)
+        for path in ("/api", "/api/v1/docs"):
+            d = self.client.get(path)
+            self.assertEqual(d.status_code, 200)
+            self.assertIn("text/html", d.headers["content-type"])
+            self.assertIn("K-SpecHub 공개 JSON API v1", d.text)
+            self.assertIn("/api/v1/grants", d.text)
+            self.assertIn("/api/v1/specs", d.text)
+            self.assertIn("/api/v1/openapi.json", d.text)
+        # OpenAPI 3.1
+        o = self.client.get("/api/v1/openapi.json")
+        self.assertEqual(o.status_code, 200)
+        doc = o.json()
+        self.assertEqual(doc["openapi"], "3.1.0")
+        self.assertIn("/api/v1/grants", doc["paths"])
+        self.assertIn("/api/v1/specs", doc["paths"])
+        params = {p["name"] for p in doc["paths"]["/api/v1/grants"]["get"]["parameters"]}
+        self.assertTrue({"status", "closing_within_days", "as_of", "limit", "offset"} <= params)
+        # 카테고리
+        c = self.client.get("/api/v1/categories").json()
+        self.assertEqual(c["count"], len(CATEGORIES))
+        self.assertEqual(sum(x["count"] for x in c["items"]), len(self.items))
+        # llms.txt·sitemap·robots 에 API 고지
+        llms = self.client.get("/llms.txt").text
+        self.assertIn("/api/v1/grants", llms)
+        self.assertIn("/api/v1/specs", llms)
+        self.assertIn("/api/v1/openapi.json", llms)
+        sm = self.client.get("/sitemap.xml").text
+        self.assertIn(f"<loc>{BASE}/api</loc>", sm)
+        self.assertNotIn("Disallow: /api", self.client.get("/robots.txt").text)
+
+    def test_02_grants_filter_active_closing_status(self):
+        all_g = self.client.get("/api/v1/grants?status=all&limit=100").json()
+        gov_items = [it for it in self.items if it.identity.category == "gov-support"]
+        self.assertEqual(all_g["total"], len(gov_items))
+        self.assertEqual(all_g["api_version"], "v1")
+        self.assertEqual(all_g["resource"], "grants")
+        # default(active) = open + upcoming only
+        act = self.client.get("/api/v1/grants?limit=100&as_of=2026-12-27").json()
+        self.assertEqual(act["query"]["status"], "active")
+        self.assertTrue(all(x["status"] in ("open", "upcoming") for x in act["items"]))
+        self.assertEqual(act["total"], sum(1 for x in all_g["items"] if x["status"] in ("open", "upcoming")))
+        # a later as_of shrinks active while status=all keeps every notice
+        late_active = self.client.get("/api/v1/grants?limit=100&as_of=2027-01-05").json()
+        self.assertLess(late_active["total"], act["total"])
+        self.assertTrue(all(x["status"] in ("open", "upcoming") for x in late_active["items"]))
+        # closing_within_days = 7 (as_of 2026-12-27)
+        cl = self.client.get("/api/v1/grants?closing_within_days=7&limit=100&as_of=2026-12-27").json()
+        self.assertGreater(cl["total"], 0)
+        for x in cl["items"]:
+            self.assertEqual(x["status"], "open")
+            self.assertTrue(0 <= x["days_left"] <= 7, x)
+            self.assertLessEqual(x["application_end"], "2027-01-03")
+            self.assertEqual(x["d_day"], f"D-{x['days_left']}")
+        # as_of moves status: a later as_of makes the same notices closed
+        late = self.client.get("/api/v1/grants?status=closed&limit=100&as_of=2027-06-30").json()
+        self.assertGreater(late["total"], 0)
+        self.assertLess(late["total"], len(gov_items))  # one notice runs to 2027-12-31
+        self.assertTrue(all(x["status"] == "closed" and x["days_left"] < 0 for x in late["items"]))
+        # field / ministry / source / q filters
+        exp = self.client.get("/api/v1/grants?status=all&field=수출&limit=100").json()
+        self.assertGreater(exp["total"], 0)
+        self.assertTrue(all("수출" in (x["field"] or "") for x in exp["items"]))
+        m = self.client.get("/api/v1/grants?status=all&ministry=중소벤처기업부&limit=100").json()
+        self.assertTrue(all("중소벤처기업부" in (x["ministry"] or "") for x in m["items"]))
+        self.assertGreater(m["total"], 0)
+        ks = self.client.get("/api/v1/grants?status=all&source=kstartup&limit=100").json()
+        self.assertTrue(all(x["source"] == "kstartup" for x in ks["items"]))
+        self.assertGreater(ks["total"], 0)
+        q = self.client.get("/api/v1/grants?status=all&q=스마트공장&limit=100").json()
+        self.assertGreater(q["total"], 0)
+        # pagination
+        page1 = self.client.get("/api/v1/grants?status=all&limit=5&offset=0").json()
+        page2 = self.client.get("/api/v1/grants?status=all&limit=5&offset=5").json()
+        self.assertEqual(page1["count"], 5)
+        self.assertEqual(page1["total"], all_g["total"])
+        self.assertNotEqual([x["id"] for x in page1["items"]], [x["id"] for x in page2["items"]])
+        # item shape
+        it = page1["items"][0]
+        for k in ("id", "title", "field", "application_start", "application_end", "status", "days_left",
+                  "source_url", "url", "md_url", "verified_at", "trust_grade", "null_reason"):
+            self.assertIn(k, it)
+        self.assertTrue(it["url"].startswith(BASE + "/item/"))
+
+    def test_03_grants_invalid_params(self):
+        r = self.client.get("/api/v1/grants?status=bogus")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["error"], "invalid_parameter")
+        self.assertEqual(self.client.get("/api/v1/grants?as_of=2026-13-99").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/grants?limit=0").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/grants?limit=101").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/grants?closing_within_days=-1").status_code, 400)
+
+    def test_04_specs_search_filters_and_shape(self):
+        # default excludes gov-support
+        s = self.client.get("/api/v1/specs?limit=100").json()
+        self.assertEqual(s["resource"], "specs")
+        self.assertTrue(all(x["category"] != "gov-support" for x in s["items"]))
+        self.assertEqual(s["total"], len([it for it in self.items if it.identity.category != "gov-support"]))
+        # category + attribute filters
+        cb = self.client.get("/api/v1/specs?category=circuit-breaker&attr_rated_current_a=20&attr_poles=2&limit=100").json()
+        self.assertGreater(cb["total"], 0)
+        for x in cb["items"]:
+            self.assertEqual(x["category"], "circuit-breaker")
+            self.assertEqual(int(float(x["attributes"]["rated_current_a"])), 20)
+            self.assertEqual(int(float(x["attributes"]["poles"])), 2)
+        # free-text query
+        q = self.client.get("/api/v1/specs?q=차단기 20A&limit=5").json()
+        self.assertGreater(q["total"], 0)
+        self.assertEqual(q["count"], 5)
+        # max price filter
+        cheap = self.client.get("/api/v1/specs?category=circuit-breaker&max_price_krw=3000&limit=100").json()
+        self.assertGreater(cheap["total"], 0)
+        for x in cheap["items"]:
+            ps = x["price_summary"]
+            self.assertIsNotNone(ps)
+            self.assertLessEqual(ps["min_krw"], 3000)
+        # sorted by lowest price ascending
+        prices = [x["price_summary"]["min_krw"] for x in self.client.get("/api/v1/specs?category=circuit-breaker&limit=50").json()["items"] if x["price_summary"]]
+        self.assertEqual(prices, sorted(prices))
+        # pagination does not change total
+        p1 = self.client.get("/api/v1/specs?category=cable&limit=3&offset=0").json()
+        self.assertEqual(p1["count"], 3)
+        # item shape + provenance + null_reason
+        it = p1["items"][0]
+        for k in ("id", "name_ko", "brand", "mpn", "category", "spec_summary_ko", "attributes", "units",
+                  "price_summary", "offers", "provenance", "null_reason", "url", "md_url", "json_url"):
+            self.assertIn(k, it)
+        self.assertIn("trust_grade", it["provenance"])
+        self.assertTrue(it["provenance"]["sources"] and it["provenance"]["sources"][0]["url"].startswith("http"))
+        self.assertTrue(it["offers"])
+        self.assertIn("price_type", it["offers"][0])
+        self.assertIn("vat_included", it["offers"][0])
+        # explicit gov-support category works through /api/v1/specs too
+        gs = self.client.get("/api/v1/specs?category=gov-support&limit=100").json()
+        self.assertEqual(gs["total"], len([it for it in self.items if it.identity.category == "gov-support"]))
+        # facets
+        self.assertEqual(set(s["facets"]["categories"].keys()), set(CATEGORIES.keys()))
+
+    def test_05_specs_invalid_params(self):
+        self.assertEqual(self.client.get("/api/v1/specs?category=nope").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/specs?limit=101").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/specs?offset=-1").status_code, 400)
+        self.assertEqual(self.client.get("/api/v1/specs?limit=abc").status_code, 400)
+
+    def test_06_api_surface_tracked_and_health_version(self):
+        self.assertEqual(classify_surface("/api/v1/grants")[0], "api")
+        self.assertEqual(classify_surface("/api")[0], "api")
+        self.client.get("/api/v1/grants?limit=1")
+        self.client.get("/api/v1/specs?limit=1")
+        summary = self.app.state.stats.summary()
+        self.assertGreaterEqual(summary["by_surface"].get("api", 0), 2)
+        h = self.client.get("/health").json()
+        self.assertEqual(h["version"], "0.2.0")
 
 
 class TestExpiredGrants(unittest.TestCase):

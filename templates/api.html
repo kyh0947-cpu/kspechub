@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="meta" aria-label="breadcrumb">
+  <a href="{{ base }}/">홈</a> › 공개 JSON API v1
+</nav>
+<h1>K-SpecHub 공개 JSON API v1 <span class="badge">v{{ server_version }}</span></h1>
+<p class="answer">
+  K-SpecHub의 정규화 데이터(전기·배전자재 규격·단가 + 공공 지원사업 공고)를 <strong>인증 키 없이, 무료로, 읽기 전용</strong> JSON으로 제공합니다.
+  HTML·마크다운 미러·원격 MCP(<code>POST /mcp</code>)와 같은 데이터·같은 규약(<code>price_type</code> · VAT · <code>verified_at</code> · <code>null_reason</code>)을 씁니다.
+  지원사업 공고를 매칭하거나, 견적·조달 도구에 규격 데이터를 붙이려는 개발자·서비스 운영자를 위한 1단계 API입니다.
+</p>
+<p class="small">자동 생성 문서: <a href="{{ base }}/api/v1/openapi.json">OpenAPI 3.1 (JSON)</a> · 안내 인덱스: <a href="{{ base }}/api/v1">/api/v1</a> · 데이터 전체: <a href="{{ base }}/data/items.json">/data/items.json</a> · AI 안내: <a href="{{ base }}/llms.txt">/llms.txt</a></p>
+
+{% set ad_slot_pos = 'bottom' %}{% include "_ad_slot.html" %}
+
+<h2>1) 지원사업 공고 — <code>GET /api/v1/grants</code></h2>
+<p class="small">활성(접수중·접수예정)·마감 예정 공고를 필터링합니다. 상태와 남은 일수는 요청 시점의 <code>as_of</code>(기본: 오늘 KST) 기준으로 다시 계산합니다.</p>
+<table>
+  <thead><tr><th>파라미터</th><th>설명</th></tr></thead>
+  <tbody>
+    <tr><td><code>status</code></td><td><code>active</code>(기본, open+upcoming) · <code>open</code> · <code>upcoming</code> · <code>closed</code> · <code>all</code></td></tr>
+    <tr><td><code>closing_within_days</code></td><td>오늘부터 N일 안에 마감하는 접수중(open) 공고만 (예: 7)</td></tr>
+    <tr><td><code>field</code> · <code>ministry</code> · <code>sector</code></td><td>분야 / 소관부처 / 구분 부분검색 (예: 수출, 중소벤처기업부, 공공)</td></tr>
+    <tr><td><code>source</code></td><td>출처 (<code>kstartup</code> · <code>bizinfo</code>)</td></tr>
+    <tr><td><code>q</code></td><td>자유 검색어 (공고명·내용·기관)</td></tr>
+    <tr><td><code>as_of</code></td><td>기준일 <code>YYYY-MM-DD</code> — status·days_left 재계산</td></tr>
+    <tr><td><code>limit</code> · <code>offset</code></td><td>최대 100건 / 건너뛸 건수 (기본 20 / 0)</td></tr>
+  </tbody>
+</table>
+<p class="small">응답: <code>as_of</code> · <code>total</code> · <code>count</code> · <code>items[]</code>(<code>id</code>, <code>title</code>, <code>field</code>, <code>ministry</code>, <code>implementing_agency</code>, <code>application_start</code>, <code>application_end</code>, <code>status</code>, <code>days_left</code>, <code>d_day</code>, <code>target</code>, <code>support_summary</code>, <code>contact</code>, <code>application_method</code>, <code>source_url</code>, <code>url</code>, <code>md_url</code>, <code>verified_at</code>, <code>trust_grade</code>, <code>null_reason</code>) · <code>attribution</code></p>
+<pre>curl -s '{{ base }}/api/v1/grants?closing_within_days=7&limit=5'
+curl -s '{{ base }}/api/v1/grants?status=open&amp;ministry=중소벤처기업부&amp;limit=3'
+curl -s '{{ base }}/api/v1/grants?q=스마트공장&amp;as_of=2026-12-27'</pre>
+{% if examples.grants %}<details open><summary>응답 예시 (일부 필드)</summary><pre>{{ examples.grants }}</pre></details>{% endif %}
+
+<h2>2) 전기·배전자재 규격·단가 검색 — <code>GET /api/v1/specs</code></h2>
+<p class="small">차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이·보호계전기·인버터·SPD 규격과 단가를 검색합니다. 공고( gov-support )는 기본 제외되며 <code>category=gov-support</code>로 조회합니다.</p>
+<table>
+  <thead><tr><th>파라미터</th><th>설명</th></tr></thead>
+  <tbody>
+    <tr><td><code>q</code></td><td>자유 검색어 (예: 차단기 20A, F-CV 2.5SQ, EOCR)</td></tr>
+    <tr><td><code>category</code></td><td>카테고리 slug (circuit-breaker · cable · distribution-panel · smps · terminal-block · magnetic-contactor · relay-timer · protective-relay · inverter · spd · gov-support)</td></tr>
+    <tr><td><code>brand</code></td><td>브랜드 부분검색</td></tr>
+    <tr><td><code>max_price_krw</code> · <code>min_price_krw</code></td><td>최저 비교가(VAT 포함 환산) 상·하한 (원)</td></tr>
+    <tr><td><code>verified_after</code></td><td>이 날짜 이후 검증된 항목만 (YYYY-MM-DD)</td></tr>
+    <tr><td><code>attr_&lt;key&gt;</code></td><td>정규 속성 필터 (예: <code>attr_rated_current_a=20</code>, <code>attr_poles=2</code>, <code>attr_coil_voltage_v=220</code>)</td></tr>
+    <tr><td><code>limit</code> · <code>offset</code></td><td>최대 100건 / 건너뛸 건수 (기본 20 / 0)</td></tr>
+  </tbody>
+</table>
+<p class="small">응답: <code>total</code> · <code>count</code> · <code>facets.categories</code> · <code>items[]</code>(<code>id</code>, <code>name_ko</code>, <code>brand</code>, <code>mpn</code>, <code>category</code>, <code>spec_summary_ko</code>, <code>attributes</code>, <code>units</code>, <code>price_summary</code>, <code>offers[]</code>, <code>provenance</code>, <code>null_reason</code>, <code>url</code>, <code>md_url</code>, <code>json_url</code>) · <code>attribution</code></p>
+<pre>curl -s '{{ base }}/api/v1/specs?q=차단기 20A&amp;limit=5'
+curl -s '{{ base }}/api/v1/specs?category=circuit-breaker&amp;attr_rated_current_a=20&amp;attr_poles=2'
+curl -s '{{ base }}/api/v1/specs?category=inverter&amp;max_price_krw=500000&amp;limit=3'</pre>
+{% if examples.specs %}<details><summary>응답 예시 (일부 필드)</summary><pre>{{ examples.specs }}</pre></details>{% endif %}
+
+<h2>3) 카테고리 — <code>GET /api/v1/categories</code></h2>
+<p class="small">카테고리 slug·이름·건수·비교 페이지 URL을 돌려줍니다.</p>
+<pre>curl -s '{{ base }}/api/v1/categories'</pre>
+
+<h2>공통 규약</h2>
+<ul>
+  <li><strong>인증·비용 없음</strong>: API 키 없이 누구나 호출할 수 있습니다. 과도한 반복 호출 대신 <code>limit</code>과 <code>category</code>/<code>filters</code>로 범위를 좁혀 호출해 주세요.</li>
+  <li><strong>가격은 항상 함께</strong>: <code>price_type</code>(가격유형) · <code>vat_included</code> · <code>unit</code> · <code>moq</code> · <code>verified_at</code>와 함께 인용해 주세요. VAT 미표기는 포함가로 단정하지 마세요.</li>
+  <li><strong>값이 없으면 사유</strong>: <code>null_reason</code>(<code>not_published</code> · <code>not_applicable</code> · <code>source_blocked</code> · <code>not_checked</code> · <code>conflicting</code>)을 함께 안내해 주세요. 0으로 바꾸지 않습니다.</li>
+  <li><strong>신뢰등급</strong>: A=공공기관 공식 원문 · B=공공데이터 재게시(원출처 표기) · C=공개 상품페이지 사실 추출.</li>
+  <li><strong>오류</strong>: 잘못된 파라미터는 HTTP 400과 <code>{"error": "invalid_parameter", "message": "..."}</code>를 반환합니다.</li>
+  <li><strong>출처 표기</strong>: 응답의 <code>attribution</code> 문구와 함께 K-SpecHub를 출처로 밝혀 주세요.</li>
+</ul>
+
+<details><summary>필드 설명</summary>
+  <table>
+    <thead><tr><th>필드</th><th>설명</th></tr></thead>
+    <tbody>
+      {% for k, v in field_notes.items() %}<tr><td><code>{{ k }}</code></td><td>{{ v }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</details>
+<p class="small">더 많은 도구: 원격 MCP <code>POST {{ base }}/mcp</code> (<a href="{{ base }}/.well-known/mcp.json">서버 카드</a>) · 마크다운 미러 <code>/compare/{category}.md</code> · <code>/item/{id}.md</code> · <a href="{{ base }}/llms.txt">llms.txt</a></p>
+{% endblock %}

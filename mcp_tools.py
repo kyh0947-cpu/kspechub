@@ -20,7 +20,7 @@ from categories import CATEGORIES
 from schema import Item, ItemDB
 
 SERVER_NAME = "kspechub"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 DEFAULT_PROTOCOL = "2025-06-18"
 
 SERVER_INSTRUCTIONS = (

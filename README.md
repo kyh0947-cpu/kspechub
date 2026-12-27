@@ -1,11 +1,13 @@
-# K-SpecHub — AI 표준 비교·유통허브 MVP v0.1
+# K-SpecHub — AI 표준 비교·유통허브 MVP v0.2
 
 > 한국 전기·배전자재(**차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이/타이머·보호계전기 EOCR·인버터/변압기·서지보호기 SPD**) 단가·규격과 **공공 지원사업 공고**를
 > 하나의 표준 스키마(정규 ID · 정규화 규격 · 가격유형 · VAT · 출처 · 검증시각 · null_reason)로 정규화해
 > **① SSR HTML + JSON-LD · ② 마크다운 미러 · ③ 원격 MCP** 세 표면에 동시에 내보내는 허브.
 > 구현·실측일: **2026-12-25** · 폴더: `/workspace/ai-hub-mvp` (기존 폐기된 `hanjul-mvp`와 별개 프로젝트)
 
-> **MCP 커넥터(Glama)**: [K-SpecHub MCP connector](https://glama.ai/mcp/connectors/io.github.kyh0947-cpu/kspechub) · Official MCP Registry `io.github.kyh0947-cpu/kspechub` v0.1.0 · 원격 MCP `POST https://kspechub-5usd.onrender.com/mcp` (무인증·읽기 전용)
+> **MCP 커넥터(Glama)**: [K-SpecHub MCP connector](https://glama.ai/mcp/connectors/io.github.kyh0947-cpu/kspechub) · Official MCP Registry `io.github.kyh0947-cpu/kspechub` v0.2.0 · 원격 MCP `POST https://kspechub-5usd.onrender.com/mcp` (무인증·읽기 전용)
+>
+> **v0.2.0 (2026-12-27) — 공개 읽기 전용 JSON API v1**: `GET /api/v1/grants`(지원사업 공고 필터: status=active/open/upcoming/closed/all · closing_within_days · field · ministry · sector · source · q · as_of · limit · offset, as_of 기준 status·days_left 재계산) · `GET /api/v1/specs`(전기·배전자재 규격·단가 검색: q · category · brand · max_price_krw · min_price_krw · verified_after · attr_<key> · limit · offset) · `GET /api/v1/categories` · `GET /api/v1`(안내 인덱스) · `GET /api/v1/openapi.json`(OpenAPI 3.1) · `GET /api`·`/api/v1/docs`(사람용 문서 HTML). 인증 키 없음·무료·읽기 전용, 같은 스키마 v0.1 규약(price_type·VAT·verified_at·null_reason). 테스트 90/90.
 
 - 실측 데이터: **447개 항목** (전기자재 418 + 지원사업 공고 29) · 가격 오퍼 425건 · 출처 486건 · **테스트 63/63 통과**
 - 2026-12-25 확장: 품목 45 → **447개** (카테고리 6 → 11), **유입 통계 `/stats`**(SQLite, 봇 그룹 분류), **검색엔진 소유확인 메타 태그** 3종 내장
