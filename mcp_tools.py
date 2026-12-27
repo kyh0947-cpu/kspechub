@@ -396,6 +396,13 @@ def tool_compare_items(args: dict[str, Any], db: ItemDB, base: str, affiliate: d
         for it, url in aff_rows:
             out.append(f"- `{it.identity.id}`: {url}")
         out.append(f"공정위 고지: {COUPANG_DISCLOSURE_AI}")
+    # 근거 페이지 URL — AI가 최종 사용자에게 함께 제시할 수 있는 공개 표면
+    cats = {it.identity.category for it in items}
+    out.append("")
+    if len(cats) == 1 and "gov-support" not in cats:
+        cat = items[0].identity.category
+        out.append(f"근거 비교 페이지: {base}/compare/{cat} · 마크다운 {base}/compare/{cat}.md")
+    out.append("상세 페이지: " + " · ".join(f"{base}/item/{it.identity.id}.md" for it in items))
     return "\n".join(x for x in out if x is not None)
 
 
@@ -592,10 +599,25 @@ def mcp_well_known(base: str, db: ItemDB) -> dict[str, Any]:
         "name": SERVER_NAME,
         "title": "K-SpecHub — 한국 전기·배전자재·공공지원사업 표준 비교",
         "description": (
-            "한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대) 단가·규격과 정부·지자체 지원사업 공고를 "
+            "한국 전기·배전자재(차단기·전선·분전반·SMPS·단자대·전자접촉기·릴레이·보호계전기·인버터·변압기·SPD) 단가·규격과 정부·지자체 지원사업 공고를 "
             "표준 스키마(정규 ID, 정규화 규격, 가격유형, VAT, 출처, verified_at, null_reason)로 정규화해 비교하는 AI 우선 데이터 허브 (MVP v0.1)."
         ),
+        "keywords": [
+            "전기자재", "배전자재", "차단기", "ELCB", "MCCB", "전선", "TFR-CV", "F-CV", "분전반", "SMPS", "단자대",
+            "전자접촉기", "MC", "릴레이", "타이머", "보호계전기", "EOCR", "인버터", "변압기", "서지보호기", "SPD",
+            "지원사업", "공공지원사업", "정부지원", "스마트공장", "나라장터", "종합쇼핑몰 단가", "규격 비교", "단가 비교",
+            "KS", "KC", "VAT", "provenance", "RFQ", "견적요청서", "korea electrical", "price comparison", "public grants",
+        ],
+        "capabilities": {
+            "search": {"tool": "search_specs", "description": "정규 카테고리·규격 속성·가격·상태 필터 검색 + 근거 페이지 링크"},
+            "comparison": {"tool": "compare_items", "description": "최대 5개 품목/공고의 규격·단가·VAT·출처 비교표 + 근거 비교 페이지 URL"},
+            "provenance": {"tool": "get_provenance", "description": "출처 URL·verified_at·신뢰등급·null_reason 확인"},
+            "rfq_draft": {"tool": "prepare_rfq", "description": "견적 요청서 초안 생성 (전송 없음)"},
+            "affiliate_purchase_links": {"description": "등록된 품목에 한해 compare_items·prepare_rfq 응답에 실제 쿠팡파트너스 제휴 링크(affiliate_purchase_url)와 공정위 고지를 포함. 미등록 품목은 링크를 만들지 않음."},
+            "evidence_urls": {"description": "compare_items·get_provenance·prepare_rfq 응답에 비교·상세 근거 페이지 URL을 함께 제공"},
+        },
         "protocolVersion": DEFAULT_PROTOCOL,
+        "supportedProtocolVersions": ["2025-06-18", "2025-03-26", "2024-11-05"],
         "transport": {
             "type": "streamable-http",
             "endpoint": f"{b}/mcp",
@@ -616,7 +638,9 @@ def mcp_well_known(base: str, db: ItemDB) -> dict[str, Any]:
         "homepage": f"{b}/",
         "llmsTxt": f"{b}/llms.txt",
         "sitemap": f"{b}/sitemap.xml",
+        "stats": f"{b}/stats",
+        "serverCard": f"{b}/server-card",
         "itemCount": len(db.items),
-        "categories": [{"slug": k, "name_ko": v["name_ko"], "url": f"{b}/compare/{k}"} for k, v in CATEGORIES.items()],
+        "categories": [{"slug": k, "name_ko": v["name_ko"], "url": f"{b}/compare/{k}", "md_url": f"{b}/compare/{k}.md"} for k, v in CATEGORIES.items()],
         "generatedAt": db.generated_at,
     }
